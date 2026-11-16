@@ -2,17 +2,18 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  CandlestickSeries, ColorType, CrosshairMode, createChart,
-  type IChartApi, type ISeriesApi,
+  CandlestickSeries, ColorType, CrosshairMode, createChart, createSeriesMarkers,
+  type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
-import type { MarketCandle, MarketInterval } from './api'
+import type { MarketCandle, MarketInterval, MarketSwing } from './api'
 import { atLatest, prepareCandles, preserveTimeView } from './candleData'
 
-const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval }>()
+const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[] }>()
 const { locale, t } = useI18n()
 const surface = ref<HTMLDivElement>()
 let chart: IChartApi | undefined
 let series: ISeriesApi<'Candlestick'> | undefined
+let markers: ISeriesMarkersPluginApi<Time> | undefined
 let themeObserver: MutationObserver | undefined
 let sizeObserver: ResizeObserver | undefined
 let fitWhenShown = false
@@ -68,6 +69,7 @@ function render(next: ReturnType<typeof prepareCandles>, refit = false) {
     ? { ...point, color: 'transparent', borderColor: formingColor, wickColor: formingColor }
     : point))
   plotted = next
+  syncMarkers()
 
   if (!previous.length || refit) {
     reset()
@@ -76,6 +78,19 @@ function render(next: ReturnType<typeof prepareCandles>, refit = false) {
     const actual = scale.getVisibleLogicalRange()
     if (actual?.from !== desired.from || actual?.to !== desired.to) scale.setVisibleLogicalRange(desired)
   }
+}
+
+function syncMarkers() {
+  const candleTimes = new Set(plotted.points.filter((point) => 'closed' in point).map((point) => point.time))
+  markers?.setMarkers((props.swings ?? []).flatMap((swing) => {
+    const time = (swing.open_ms / 1000) as UTCTimestamp
+    if (!candleTimes.has(time)) return []
+    const high = swing.kind === 'high'
+    return [{
+      time, position: high ? 'aboveBar' : 'belowBar', shape: high ? 'arrowDown' : 'arrowUp',
+      color: high ? '#d05f63' : '#18845c', text: t(high ? 'structure.highShort' : 'structure.lowShort'),
+    }]
+  }))
 }
 
 function reset() {
@@ -125,6 +140,7 @@ onMounted(() => {
     },
   })
   series = chart.addSeries(CandlestickSeries)
+  markers = createSeriesMarkers(series, [], { autoScale: false })
   sizeObserver = new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect
     // Maximizing another pane hides this one; keep its last measurable chart width.
@@ -148,11 +164,16 @@ watch(() => [props.candles, props.interval] as const, ([candles, interval], [, o
   if (interval !== oldInterval) chart?.timeScale().applyOptions({ timeVisible: interval !== '1d' })
   render(prepareCandles(candles, interval), interval !== oldInterval)
 })
-watch(locale, (language) => chart?.applyOptions({ localization: { locale: language } }))
+watch(() => props.swings, syncMarkers)
+watch(locale, (language) => {
+  chart?.applyOptions({ localization: { locale: language } })
+  syncMarkers()
+})
 
 onUnmounted(() => {
   sizeObserver?.disconnect()
   themeObserver?.disconnect()
+  markers?.detach()
   chart?.remove()
   chart = undefined
   series = undefined

@@ -1,14 +1,14 @@
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from .market import INTERVAL_MS, Candle, MarketRepository
+from .market_query import InstrumentQuery, Interval
 from .security import require_session
+from .structure import analyze
 
 router = APIRouter(prefix="/api/v1/market", dependencies=[Depends(require_session)])
-InstrumentQuery = Annotated[str, Query(min_length=1, max_length=96, pattern=r"^[a-zA-Z0-9_:@./-]+$")]
-Interval = Literal["1m", "5m", "15m", "1h", "4h", "1d"]
 
 
 @router.get("/status")
@@ -39,6 +39,7 @@ def candles(
     end_ms: Annotated[int | None, Query(ge=1, le=253402300799999)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
     include_forming: bool = True,
+    include_structure: bool = False,
 ) -> dict:
     if start_ms is not None and end_ms is not None and start_ms >= end_ms:
         raise HTTPException(422, "invalid_request")
@@ -52,7 +53,10 @@ def candles(
         limit=limit,
         include_forming=include_forming,
     )
-    return candle_payload(instrument, interval, rows)
+    payload = candle_payload(instrument, interval, rows)
+    if include_structure:
+        payload["swings"] = analyze(rows)["swings"]
+    return payload
 
 
 def candle_payload(instrument: str, interval: Interval, rows: Sequence[Candle]) -> dict:

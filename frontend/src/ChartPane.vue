@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
-import { ExternalLink, Minus, Plus, RotateCcw } from '@lucide/vue'
+import { ExternalLink, Minus, Plus, RotateCcw, MapPin } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval } from './api'
 import CandleChart from './CandleChart.vue'
@@ -14,6 +14,7 @@ const chart = ref<InstanceType<typeof CandleChart>>()
 const data = shallowRef<MarketCandles>()
 const error = ref(false)
 const busy = ref(false)
+const showSwings = ref(true)
 const selected = computed(() => props.instruments.find((item) => item.symbol === props.selection.instrument))
 const lastCandle = computed(() => data.value?.candles.at(-1))
 const missing = computed(() => data.value?.gaps.reduce((sum, gap) => sum + gap.missing, 0) ?? 0)
@@ -32,7 +33,7 @@ watch(() => [props.selection.instrument, props.selection.interval] as const, ([i
 
   async function refresh() {
     try {
-      const result = await api.marketCandles(instrument, interval, controller.signal)
+      const result = await api.marketCandles(instrument, interval, controller.signal, true)
       if (controller.signal.aborted) return
       data.value = result
       error.value = false
@@ -79,6 +80,7 @@ function instrumentLabel(item: MarketInstrument): string {
         <button type="button" :aria-label="t('chartPane.zoomOut')" :title="t('chartPane.zoomOut')" :disabled="!lastCandle" @click="chart?.zoomOut()"><Minus aria-hidden="true" /></button>
         <button type="button" :aria-label="t('chartPane.reset')" :title="t('chartPane.reset')" :disabled="!lastCandle" @click="chart?.reset()"><RotateCcw aria-hidden="true" /></button>
         <button v-if="!detached" type="button" :aria-label="t('chartPane.detach')" :title="t('chartPane.detach')" :disabled="!selection.instrument" @click="emit('detach')"><ExternalLink aria-hidden="true" /></button>
+        <button type="button" :aria-label="t('structure.overlay')" :title="t('structure.overlay')" :aria-pressed="showSwings" @click="showSwings = !showSwings"><MapPin aria-hidden="true" /></button>
         <slot name="actions" />
       </div>
     </div>
@@ -86,7 +88,7 @@ function instrumentLabel(item: MarketInstrument): string {
       <CandleChart
         v-if="data?.candles.length"
         :key="selection.instrument + ':' + selection.interval"
-        ref="chart" :candles="data.candles" :interval="selection.interval"
+        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined"
       />
       <p v-else class="chart-empty" role="status">
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
@@ -98,6 +100,7 @@ function instrumentLabel(item: MarketInstrument): string {
       <span v-if="syncTime" :title="t('marketFeed.lastSync')">
         {{ d(new Date(syncTime), { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }) }} UTC
       </span>
+      <span v-if="showSwings && data?.swings?.length">{{ t('structure.overlayCount', { count: data.swings.length }) }}</span>
       <span v-if="missing" role="status">{{ t('chartPane.gap', { count: n(missing) }) }}</span>
       <span v-if="lastCandle && !lastCandle.closed">{{ t('chartPane.forming') }}</span>
 
@@ -140,6 +143,7 @@ function instrumentLabel(item: MarketInstrument): string {
   height: 34px;
   cursor: pointer;
 }
+.chart-actions button[aria-pressed="true"] { color: var(--accent); background: var(--selected); }
 .chart-actions button:disabled { cursor: default; opacity: 0.48; }
 .chart-actions button:hover:not(:disabled) { background: var(--hover); }
 .chart-actions svg { width: 16px; height: 16px; }

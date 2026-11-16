@@ -11,8 +11,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .market import Candle, MarketRepository
-from .market_api import Interval, candle_payload
+from .market_api import candle_payload
+from .market_query import Interval
 from .security import require_session
+from .structure import analyze
 
 router = APIRouter(prefix="/api/v1/market/replay", dependencies=[Depends(require_session)])
 
@@ -74,6 +76,7 @@ def replay_frame(identifier: str, replay: Replay, step: int) -> dict:
     clock_ms = max((max(row.end_ms, row.observed_ms) for row in prefix), default=None)
     return {
         **candle_payload(replay.instrument, replay.interval, prefix),
+        "swings": analyze(prefix)["swings"],
         "id": identifier,
         "clock_ms": clock_ms,
         "step": step,

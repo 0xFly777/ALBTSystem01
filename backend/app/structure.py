@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request
 
 from .market import Candle, MarketRepository
-from .market_api import InstrumentQuery, Interval
+from .market_query import InstrumentQuery, Interval
 from .security import require_session
 
 router = APIRouter(prefix="/api/v1/structure", dependencies=[Depends(require_session)])

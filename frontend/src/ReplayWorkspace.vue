@@ -13,6 +13,7 @@ const frame = shallowRef<ReplayFrame>()
 const playing = ref(false)
 const busy = ref(false)
 const speed = ref(1)
+const showSwings = ref(true)
 const failure = ref<'expired' | 'error'>()
 let request: AbortController | undefined
 
@@ -90,6 +91,7 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
           {{ t('chartPane.intervals.' + intervalOption) }}
         </option>
       </select>
+      <button type="button" :aria-pressed="showSwings" @click="showSwings = !showSwings">{{ t('structure.overlay') }}</button>
       <button type="button" :disabled="!instrument" @click="start">{{ t('replay.start') }}</button>
       <template v-if="frame?.total">
         <button type="button" :disabled="busy || !frame.step" @click="seek(frame.step - 1)">{{ t('replay.previous') }}</button>
@@ -115,7 +117,7 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
     </div>
     <p v-if="failure" role="alert">{{ t('replay.' + failure) }}</p>
     <div class="replay-chart">
-      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" />
+      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" :swings="showSwings ? frame.swings : undefined" />
       <p v-else role="status">
         {{ t(busy ? 'chartPane.loading' : frame?.total ? 'replay.ready' : frame ? 'replay.empty' : 'replay.initial') }}
       </p>
@@ -127,6 +129,7 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
 .replay-panel { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .replay-controls, .replay-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 10px; }
 .replay-controls :is(button, select) { width: auto; min-height: 35px; padding: 5px 9px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--surface-control); }
+.replay-controls button[aria-pressed="true"] { color: var(--accent); background: var(--selected); }
 .replay-progress label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .replay-progress input { width: min(52vw, 240px); accent-color: var(--accent); }
 .replay-chart { display: grid; position: relative; min-height: max(300px, calc(100dvh - 365px)); place-items: center; border-top: 1px solid var(--border); }

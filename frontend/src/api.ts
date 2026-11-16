@@ -57,10 +57,18 @@ export interface MarketCandle {
   closed: boolean
 }
 
+export interface MarketSwing {
+  kind: 'high' | 'low'
+  price: string
+  open_ms: number
+  confirmed_ms: number
+}
+
 export interface MarketCandles {
   instrument: string
   interval: MarketInterval
   candles: MarketCandle[]
+  swings?: MarketSwing[]
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 
@@ -79,7 +87,7 @@ export interface MarketStructure {
   window_start_ms: number | null
   window_end_ms: number | null
   bar_count: number
-  swings: { kind: 'high' | 'low'; price: string; open_ms: number; confirmed_ms: number }[]
+  swings: MarketSwing[]
 }
 
 export function createSystemApi(request: typeof fetch = fetch) {
@@ -128,8 +136,9 @@ export function createSystemApi(request: typeof fetch = fetch) {
       return authorized<MarketStructure>('/structure?' + query, 'GET', undefined, signal)
     },
     marketStatus: (signal?: AbortSignal) => authorized<MarketStatus>('/market/status', 'GET', undefined, signal),
-    marketCandles: (instrument: string, interval: MarketInterval, signal?: AbortSignal) => {
+    marketCandles: (instrument: string, interval: MarketInterval, signal?: AbortSignal, includeStructure = false) => {
       const query = new URLSearchParams({ instrument, interval, limit: '500' })
+      if (includeStructure) query.set('include_structure', 'true')
       return authorized<MarketCandles>('/market/candles?' + query, 'GET', undefined, signal)
     },
     health: () => read<{ status: 'ok' }>('/health'),

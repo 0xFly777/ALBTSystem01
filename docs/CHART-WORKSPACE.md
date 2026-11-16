@@ -21,3 +21,9 @@ The authenticated API starts at step zero with `POST /api/v1/market/replay` and 
 The chart uses TradingView Lightweight Charts™. See the [attribution notice](../frontend/public/NOTICE-lightweight-charts.txt).
 
 Windows installation belongs to the release milestone. A later launcher can prepare dependencies, start the localhost service, and add a Start menu shortcut. A browser-installed application can provide the window and taskbar entry. Native installer packaging requires a separate distribution decision.
+
+## Chart overlays
+
+Market Terminal puts confirmed swing highs and lows on the selected candle series. Each pane and detached chart has a swing marker toggle. The live chart requests candles and swing evidence in the same response, using the same instrument and interval. Historical replay computes swings from the revealed prefix, so evidence requiring later candles stays hidden until it is available.
+
+Future order, fill, and price-action overlays attach to the matching instrument and chart time range. Trading events also carry execution environment and account scope. Replay uses events available at its current step. Chart overlays are display elements; trading actions use their own authorization and risk checks.

@@ -70,3 +70,25 @@ def test_api_as_of_cannot_use_later_observations(tmp_path: Path, monkeypatch: py
         late = client.get(url, headers=auth, params=params | {"as_of_ms": 10 * MINUTE_MS}).json()
         assert late["bar_count"] == 5 and len(late["swings"]) == 1
         assert late["swings"][0]["confirmed_ms"] == 10 * MINUTE_MS
+
+def test_chart_and_replay_swings_use_their_own_visible_series(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ALBT_MARKET_DATA", raising=False)
+    app = create_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        app.state.market_repository.upsert([
+            candle(0), candle(1), candle(2, high=25), candle(3), candle(4), candle(5, closed=False),
+        ])
+        token = client.get("/api/v1/session").json()["token"]
+        auth = {"Authorization": f"Bearer {token}"}
+        selection = {"instrument": SYMBOL, "interval": "1m"}
+        url = "/api/v1/market/candles"
+        assert "swings" not in client.get(url, headers=auth, params=selection).json()
+        assert client.get(url, headers=auth, params=selection | {"include_structure": True, "limit": 4}).json()["swings"] == []
+        overlay = client.get(url, headers=auth, params=selection | {"include_structure": True}).json()["swings"]
+        assert [mark["open_ms"] for mark in overlay] == [2 * MINUTE_MS]
+        replay_url = "/api/v1/market/replay"
+        start = client.post(replay_url, headers=auth, json=selection).json()
+        assert start["swings"] == []
+        frame = f"{replay_url}/{start['id']}"
+        assert client.get(frame, headers=auth, params={"step": 4}).json()["swings"] == []
+        assert client.get(frame, headers=auth, params={"step": 5}).json()["swings"] == overlay

@@ -1,4 +1,5 @@
 export const structureEn = {
+  overlay: 'Show confirmed swing markers', overlayCount: '{count} confirmed swings', highShort: 'H', lowShort: 'L',
   title: 'Market structure', closed: 'Closed candles only', error: 'Could not read market structure.',
   empty: 'No cached instruments available yet.', evidence: '{count} consecutive candles · {rule}',
   bounds: 'Range bounds: {low} to {high}', swings: 'Confirmed swings', kind: 'Type', price: 'Price',
@@ -9,6 +10,7 @@ export const structureEn = {
     need_swings: 'Confirmation requires two highs and two lows' },
 }
 export const structureZh: typeof structureEn = {
+  overlay: '标注已确认波段', overlayCount: '{count} 个已确认波段', highShort: '高', lowShort: '低',
   title: '市场结构', closed: '仅使用已收盘 K 线', error: '读取市场结构失败。',
   empty: '暂无可分析的缓存品种。', evidence: '{count} 根连续 K 线 · {rule}',
   bounds: '区间边界：{low} 至 {high}', swings: '已确认波段', kind: '类型', price: '价格',
