@@ -2,6 +2,7 @@
 import { computed, ref, useId, watch } from 'vue'
 import { Maximize, Minimize } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { Button } from 'ant-design-vue'
 import type { MarketInstrument } from './api'
 import ChartPane from './ChartPane.vue'
 import { limitSplit, loadChartLayout, maxSplit, minSplit, saveChartLayout, type PaneCount, type Split } from './chartLayout'
@@ -115,12 +116,12 @@ function resizeByKey(event: KeyboardEvent, split: Split) {
 <template>
   <section class="chart-workspace" :aria-label="t('chartLayout.title')">
     <div class="layout-bar">
-      <h2>{{ t('chartLayout.title') }}</h2>
+      <slot name="modes"><h2>{{ t('chartLayout.title') }}</h2></slot>
       <div class="layout-options" role="group" :aria-label="t('chartLayout.layouts')">
-        <button v-for="option in layoutOptions" :key="option.count" type="button"
+        <Button v-for="option in layoutOptions" :key="option.count" size="small" :type="layout.count === option.count ? 'primary' : 'default'"
           :aria-pressed="layout.count === option.count" @click="setCount(option.count)">
           {{ t('chartLayout.' + option.label) }}
-        </button>
+        </Button>
       </div>
     </div>
     <p v-if="popupBlocked" class="popup-status" role="status">{{ t('chartLayout.popupBlocked') }}</p>
@@ -150,22 +151,12 @@ function resizeByKey(event: KeyboardEvent, split: Split) {
 </template>
 
 <style scoped>
-.chart-workspace { container: trading-charts / inline-size; margin-block: 16px; }
+.chart-workspace { container: trading-charts / inline-size; margin-block: 0 8px; }
 .layout-bar, .layout-options { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.layout-bar { justify-content: space-between; margin-bottom: 10px; }
+.layout-bar { justify-content: space-between; margin-bottom: 6px; }
 .layout-bar h2 { font-size: 1.15rem; }
-.layout-options button {
-  min-height: 35px;
-  padding: 4px 10px;
-  background: var(--surface-control);
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
-  font-size: 0.88rem;
-}
-.layout-options button:hover { background: var(--hover); }
-.layout-options button[aria-pressed='true'] { color: var(--accent); background: var(--selected); border-color: var(--accent); }
-.popup-status { margin-bottom: 10px; color: var(--warning); }
-.chart-grid { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: max(410px, calc(100dvh - 255px)); }
+.popup-status { margin-bottom: 6px; color: var(--warning); }
+.chart-grid { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: max(410px, calc(100dvh - 158px)); }
 .chart-grid:is(.count-2, .count-4):not(.maximized) { grid-template-columns: minmax(0, var(--left)) 12px minmax(0, var(--right)); }
 .chart-grid.count-4:not(.maximized) {
   grid-template-rows: minmax(0, var(--top)) 12px minmax(0, var(--bottom));

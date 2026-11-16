@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EvidencePicker from './EvidencePicker.vue'
 import type { EntryCandidate } from './api'
 
 const props = defineProps<{ candidates?: readonly EntryCandidate[] }>()
@@ -14,9 +15,8 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
 <template>
   <details v-if="evidence" class="candidate-evidence">
     <summary>{{ t('structure.candidateCount', { count: rows.length }) }}</summary>
-    <select :value="evidence.open_ms" :aria-label="t('structure.candidate')" @change="selected = Number(($event.target as HTMLSelectElement).value)">
-      <option v-for="row in rows" :key="row.open_ms" :value="row.open_ms">{{ row.code }} · {{ utc(row.open_ms) }} UTC</option>
-    </select>
+    <EvidencePicker :selected="evidence.open_ms" :label="t('structure.candidate')"
+      :options="rows.map((row) => ({ key: row.open_ms, label: row.code + ' · ' + utc(row.open_ms) }))" @select="selected = $event" />
     <dl>
       <dt>{{ t('structure.candidate') }}</dt><dd>{{ evidence.code }} · {{ t('structure.state.' + evidence.context) }} · {{ evidence.rule_version }}</dd>
       <dt>{{ t('structure.trigger') }}</dt><dd>{{ evidence.observed_price }} {{ evidence.context === 'uptrend' ? '>' : '<' }} {{ evidence.trigger_price }} · {{ utc(evidence.previous_open_ms) }} UTC</dd>
@@ -36,7 +36,6 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
 <style scoped>
 .candidate-evidence { padding: 5px 9px; max-height: 150px; overflow: auto; border-top: 1px solid var(--border); font-size: 0.86rem; }
 summary { cursor: pointer; }
-select { width: auto; max-width: 100%; margin-top: 4px; }
 dl { margin: 6px 0; }
 dt { font-weight: 600; }
 dd { margin: 0 0 4px; }

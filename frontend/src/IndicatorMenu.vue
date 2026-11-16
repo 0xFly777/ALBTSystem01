@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import { ChartNoAxesCombined, Check, Plus } from '@lucide/vue'
+import { Button } from 'ant-design-vue'
+import ToolPopover from './ToolPopover.vue'
 import { useI18n } from 'vue-i18n'
 import { defaultIndicator, indicatorKinds, maxPeriod, minPeriod, type IndicatorKind, type IndicatorSetting } from './indicators'
 
 const props = defineProps<{ modelValue?: readonly IndicatorSetting[] }>()
 const emit = defineEmits<{ 'update:modelValue': [IndicatorSetting[]] }>()
 const { t } = useI18n()
-const choice = ref<IndicatorKind | ''>('')
 const settings = computed(() => props.modelValue ?? [])
-const options = computed(() => indicatorKinds.filter((kind) => !settings.value.some((row) => row.kind === kind)))
+const cards = computed(() => indicatorKinds.map((kind) => ({
+  kind, setting: settings.value.find((row) => row.kind === kind),
+})))
 
-function add() {
-  if (!choice.value || !options.value.includes(choice.value)) return
-  emit('update:modelValue', [...settings.value, defaultIndicator(choice.value)])
-  choice.value = ''
+function toggle(kind: IndicatorKind, setting?: IndicatorSetting) {
+  if (setting) update({ ...setting, visible: !setting.visible })
+  else emit('update:modelValue', [...settings.value, defaultIndicator(kind)])
 }
 
 function update(next: IndicatorSetting) {
@@ -45,40 +48,26 @@ function changeNumber(row: IndicatorSetting, field: NumericField, event: Event, 
 </script>
 
 <template>
-  <details class="indicator-menu">
-    <summary>{{ t('indicator.title') }} <span v-if="settings.length">· {{ settings.length }}</span></summary>
-    <div class="indicator-controls">
-      <select v-model="choice" :disabled="!options.length" :aria-label="t('indicator.choose')">
-        <option disabled value="">{{ t('indicator.choose') }}</option>
-        <option v-for="kind in options" :key="kind" :value="kind">{{ t('indicator.kind.' + kind) }}</option>
-      </select>
-      <button type="button" :disabled="!choice" @click="add">{{ t('indicator.add') }}</button>
+  <ToolPopover :label="t('indicator.title')" :count="settings.filter((row) => row.visible).length">
+    <template #icon><ChartNoAxesCombined :size="14" aria-hidden="true" /></template>
+    <div class="tool-card-grid" :aria-label="t('indicator.title')">
+      <article v-for="card in cards" :key="card.kind" class="tool-card" :class="{ 'is-active': card.setting?.visible }">
+        <button class="tool-card-toggle" type="button" :aria-pressed="Boolean(card.setting?.visible)"
+          @click="toggle(card.kind, card.setting)">
+          <strong>{{ t('indicator.kind.' + card.kind) }}</strong>
+          <component :is="card.setting?.visible ? Check : Plus" :size="15" aria-hidden="true" />
+        </button>
+        <template v-if="card.setting">
+          <label v-for="field in fields(card.setting)" :key="field.key" class="tool-number">
+            <span>{{ t('indicator.field.' + field.key) }}</span>
+            <input type="number" :min="field.min" :max="field.max" :step="field.step" :value="field.value"
+              :aria-label="t('indicator.fieldFor', { name: t('indicator.kind.' + card.kind), field: t('indicator.field.' + field.key) })"
+              @input="changeNumber(card.setting!, field, $event)" @change="changeNumber(card.setting!, field, $event, true)" />
+          </label>
+          <Button type="text" size="small" :aria-label="t('indicator.removeFor', { name: t('indicator.kind.' + card.kind) })"
+            @click="emit('update:modelValue', settings.filter((item) => item.kind !== card.kind))">{{ t('indicator.remove') }}</Button>
+        </template>
+      </article>
     </div>
-    <ul v-if="settings.length">
-      <li v-for="row in settings" :key="row.kind" class="indicator-controls">
-        <label>
-          <input type="checkbox" :checked="row.visible" @change="update({ ...row, visible: ($event.target as HTMLInputElement).checked })" />
-          {{ t('indicator.kind.' + row.kind) }}
-        </label>
-        <label v-for="field in fields(row)" :key="field.key">
-          {{ t('indicator.field.' + field.key) }}
-          <input type="number" :min="field.min" :max="field.max" :step="field.step" :value="field.value"
-            :aria-label="t('indicator.fieldFor', { name: t('indicator.kind.' + row.kind), field: t('indicator.field.' + field.key) })"
-            @input="changeNumber(row, field, $event)" @change="changeNumber(row, field, $event, true)" />
-        </label>
-        <button type="button" :aria-label="t('indicator.removeFor', { name: t('indicator.kind.' + row.kind) })"
-          @click="emit('update:modelValue', settings.filter((item) => item.kind !== row.kind))">{{ t('indicator.remove') }}</button>
-      </li>
-    </ul>
-  </details>
+  </ToolPopover>
 </template>
-
-<style scoped>
-.indicator-menu { max-height: 135px; overflow: auto; padding: 5px 9px; border-bottom: 1px solid var(--border); font-size: .86rem; }
-summary { cursor: pointer; width: fit-content; }
-.indicator-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
-ul { margin: 0; padding: 0; list-style: none; }
-select, button, input[type='number'] { border: 1px solid var(--control-border); border-radius: 5px; background: var(--surface-control); color: inherit; }
-select, button { width: auto; min-height: 28px; padding: 3px 6px; }
-input[type='number'] { width: 60px; font: inherit; }
-</style>

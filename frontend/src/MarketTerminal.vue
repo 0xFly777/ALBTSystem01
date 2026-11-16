@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button, Tag } from 'ant-design-vue'
 import ChartPane from './ChartPane.vue'
 import ChartWorkspace from './ChartWorkspace.vue'
 import MarketFeed from './MarketFeed.vue'
@@ -32,12 +33,22 @@ onUnmounted(() => { document.title = 'ALBTSystem' })
     </footer>
   </div>
   <div v-else class="market-terminal">
-    <div class="market-modes" role="group" :aria-label="t('modules.market')">
-      <button type="button" :aria-pressed="!replay" @click="replay = false">{{ t('replay.live') }}</button>
-      <button type="button" :aria-pressed="replay" @click="replay = true">{{ t('replay.title') }}</button>
-    </div>
-    <ReplayWorkspace v-if="replay" :instruments="instruments" />
-    <ChartWorkspace v-else :instruments="instruments" />
+    <template v-if="replay">
+      <div class="market-modes" role="group" :aria-label="t('modules.market')">
+        <Button size="small" @click="replay = false">{{ t('replay.live') }}</Button>
+        <Button size="small" type="primary" :aria-pressed="true">{{ t('replay.title') }}</Button>
+      </div>
+      <ReplayWorkspace :instruments="instruments" />
+    </template>
+    <ChartWorkspace v-else :instruments="instruments">
+      <template #modes>
+        <div class="market-modes" role="group" :aria-label="t('modules.market')">
+          <Button size="small" type="primary" :aria-pressed="true">{{ t('replay.live') }}</Button>
+          <Button size="small" @click="replay = true">{{ t('replay.title') }}</Button>
+          <Tag class="network-tag">Testnet</Tag>
+        </div>
+      </template>
+    </ChartWorkspace>
     <details v-if="!replay" class="feed-details">
       <summary>{{ t('chartPane.feed') }} · {{ t('marketFeed.title') }}</summary>
       <MarketFeed :status="status" :error="error" />
@@ -66,9 +77,9 @@ onUnmounted(() => { document.title = 'ALBTSystem' })
 }
 .detached-market header a, .chart-attribution a { text-decoration: underline; }
 .detached-market :deep(.chart-pane) { min-height: 245px; }
-.market-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
-.market-modes button { padding: 5px 10px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--surface-control); }
-.market-modes button[aria-pressed='true'] { color: var(--accent); background: var(--selected); border-color: var(--accent); }
+.market-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 5px; }
+.layout-bar .market-modes { margin: 0; }
+.network-tag { margin-inline: 2px 0; }
 .feed-details {
   margin-top: 12px;
   padding: 10px 14px;

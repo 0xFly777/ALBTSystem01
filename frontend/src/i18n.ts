@@ -8,6 +8,12 @@ const en = {
   app: 'ALBTSystem',
   modulesLabel: 'Main navigation',
   settingsLabel: 'Settings navigation',
+  workspace: {
+    group: { markets: 'Market', research: 'Research', system: 'System' },
+    toggleNav: 'Toggle navigation', details: 'Details', chartEvidence: 'Candidate evidence', openMarket: 'Open market terminal',
+    marketDescription: 'Search instruments, view candles and open historical replay.',
+    researchDescription: 'Inspect market structure and confirmed price-action evidence.',
+  },
   modules: {
     dashboard: 'Dashboard', market: 'Market Terminal', priceAction: 'Abu Price Action',
     intelligence: 'AI Intelligence', strategies: 'Strategy Center', backtests: 'Backtest Center',
@@ -62,7 +68,7 @@ const en = {
     watch: { disabled: 'Collection disabled', unknown: 'Instrument unavailable from this source', unavailable: 'Directory not ready', limit: 'Active instrument limit reached' },
   },
   indicator: {
-    title: 'Indicators', choose: 'Select indicator', add: 'Add', remove: 'Remove',
+    title: 'Indicators', remove: 'Remove',
     fieldFor: '{name} {field}', removeFor: 'Remove {name}',
     field: { period: 'Period', deviation: 'Deviation multiplier', fast: 'Fast period', slow: 'Slow period', signal: 'Signal period' },
     kind: { volume: 'Volume', sma: 'SMA', ema: 'EMA', bollinger: 'Bollinger Bands', rsi: 'RSI', macd: 'MACD' },
@@ -126,6 +132,12 @@ const zh: Messages = {
   app: 'ALBTSystem',
   modulesLabel: '主导航',
   settingsLabel: '设置导航',
+  workspace: {
+    group: { markets: '行情与交易', research: '策略研究', system: '系统管理' },
+    toggleNav: '切换导航', details: '查看详情', chartEvidence: '候选证据', openMarket: '进入行情终端',
+    marketDescription: '搜索交易品种，查看 K 线、指标和历史回放。',
+    researchDescription: '查看趋势、波段和已确认的价格行为证据。',
+  },
   modules: {
     dashboard: '交易总览', market: '行情终端', priceAction: '阿布价格行为',
     intelligence: 'AI 智能分析', strategies: '策略中心', backtests: '回测中心',
@@ -179,7 +191,7 @@ const zh: Messages = {
     watch: { disabled: '采集已关闭', unknown: '当前数据源未提供该品种', unavailable: '品种目录尚未就绪', limit: '已达到同时采集上限' },
   },
   indicator: {
-    title: '指标', choose: '选择指标', add: '添加', remove: '移除',
+    title: '指标', remove: '移除',
     fieldFor: '{name} {field}', removeFor: '移除 {name}',
     field: { period: '周期', deviation: '标准差倍数', fast: '快线周期', slow: '慢线周期', signal: '信号线周期' },
     kind: { volume: '成交量', sma: 'SMA', ema: 'EMA', bollinger: '布林带', rsi: 'RSI', macd: 'MACD' },

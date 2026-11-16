@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watchEffect } from 'vue'
-import { Layers, Menu, Monitor, X } from '@lucide/vue'
+import { ConfigProvider, theme as antTheme } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, type Appearance, type Config, type SystemInfo, type SystemStatus } from './api'
-import { modules, readRoute } from './routes'
+import { readRoute } from './routes'
 import SettingsPanel from './SettingsPanel.vue'
-import SystemSummary from './SystemSummary.vue'
+import WorkspaceShell from './WorkspaceShell.vue'
+import WorkspaceOverview from './WorkspaceOverview.vue'
+import ModuleStatus from './ModuleStatus.vue'
 import { detachedChartHash, readDetachedChart, type ChartSelection } from './chartRoute'
 
 const MarketTerminal = defineAsyncComponent(() => import('./MarketTerminal.vue'))
@@ -15,7 +17,6 @@ const api = createSystemApi()
 const route = ref(readRoute(window.location.hash))
 const detached = ref(readDetachedChart(window.location.hash))
 const active = computed(() => route.value ?? { module: 'settings', section: 'language' } as const)
-const menuOpen = ref(false)
 const config = ref<Config>()
 const info = ref<SystemInfo>()
 const status = ref<SystemStatus>()
@@ -28,19 +29,31 @@ const loading = ref(true)
 const theme = ref<Appearance>('dark')
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
 
+const systemPrefersDark = ref(systemDark.matches)
+const dark = computed(() => theme.value === 'system' ? systemPrefersDark.value : theme.value === 'dark')
+const componentTheme = computed(() => ({
+  algorithm: dark.value ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
+  token: {
+    colorPrimary: dark.value ? '#43c7a0' : '#087d66',
+    colorBgLayout: dark.value ? '#0d131c' : '#eef2f6',
+    colorBgContainer: dark.value ? '#151e2a' : '#ffffff',
+    fontFamily: 'Inter, Segoe UI, Microsoft YaHei UI, system-ui, sans-serif',
+    fontSize: 13,
+    controlHeight: 32,
+    borderRadius: 7,
+  },
+}))
+
 function applyTheme() {
-  document.documentElement.dataset.theme = theme.value === 'system'
-    ? (systemDark.matches ? 'dark' : 'light')
-    : theme.value
+  systemPrefersDark.value = systemDark.matches
 }
 
-watchEffect(applyTheme)
+watchEffect(() => { document.documentElement.dataset.theme = dark.value ? 'dark' : 'light' })
 watchEffect(() => { document.documentElement.lang = locale.value })
 
 function syncRoute() {
   route.value = readRoute(window.location.hash)
   detached.value = readDetachedChart(window.location.hash)
-  menuOpen.value = false
 }
 
 function changeDetached(selection: ChartSelection) {
@@ -84,54 +97,17 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <MarketTerminal v-if="detached" :detached="detached" @selection="changeDetached" />
-  <div v-else class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <button class="menu-toggle" type="button" :aria-label="t('modulesLabel')" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-          <component :is="menuOpen ? X : Menu" aria-hidden="true" />
-        </button>
-        <img src="/brand/logo.png" width="36" height="36" alt="" />
-        <span>{{ t('app') }}</span>
-      </div>
-      <div class="toolbar">
-        <Monitor class="connection-icon" aria-hidden="true" />
-        <span class="connection" :class="{ offline: health !== 'ok' }" :title="connectionLabel" role="status">
-          <span class="dot" aria-hidden="true" />
-          <span class="connection-label">{{ connectionLabel }}</span>
-        </span>
-        <span v-if="status?.mode === 'PAPER'" class="mode-badge"><Layers aria-hidden="true" />{{ t('paper') }}</span>
-      </div>
-    </header>
-
-    <aside class="sidebar" :class="{ open: menuOpen }">
-      <nav :aria-label="t('modulesLabel')">
-        <a
-          v-for="(icon, key) in modules" :key="key"
-          :href="key === 'settings' ? '#/settings/language' : '#/' + key"
-          :class="{ selected: active.module === key }"
-          :aria-current="active.module === key ? 'page' : undefined"
-          @click="menuOpen = false"
-        >
-          <component :is="icon" aria-hidden="true" />
-          {{ t('modules.' + key) }}
-        </a>
-      </nav>
-    </aside>
-
-    <main class="workspace">
-      <h1>{{ t('modules.' + active.module) }}</h1>
-      <SettingsPanel
-        v-if="active.module === 'settings'"
+  <ConfigProvider :theme="componentTheme" :wave="{ disabled: true }">
+    <MarketTerminal v-if="detached" :detached="detached" @selection="changeDetached" />
+    <WorkspaceShell v-else :active="active.module" :dark="dark" :connection="connectionLabel"
+      :healthy="health === 'ok'" :paper="status?.mode === 'PAPER'">
+      <SettingsPanel v-if="active.module === 'settings'"
         :section="active.section" :config="config" :info="info" :status="status"
-        :health="health" :loading="loading" :save="save" @refresh="refresh" @preview-theme="theme = $event"
-      />
+        :health="health" :loading="loading" :save="save" @refresh="refresh" @preview-theme="theme = $event" />
       <MarketTerminal v-else-if="active.module === 'market'" />
       <StructurePanel v-else-if="active.module === 'priceAction'" />
-      <section v-else class="panel module-panel">
-        <SystemSummary v-if="active.module === 'dashboard'" :status="status" :info="info" :health="health" />
-        <p v-else>{{ t('moduleEmpty.' + active.module) }}</p>
-      </section>
-    </main>
-  </div>
+      <WorkspaceOverview v-else-if="active.module === 'dashboard'" :status="status" :info="info" :health="health" />
+      <ModuleStatus v-else :module="active.module" :status="status" />
+    </WorkspaceShell>
+  </ConfigProvider>
 </template>

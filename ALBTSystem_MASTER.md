@@ -116,7 +116,7 @@ ALBTSystem 是一个本地运行的多市场 AI 交易研究与执行平台。�
 | 层 | 技术建议 | 职责 |
 |---|---|---|
 | 前端 | Vue 3 + TypeScript + Vite | Web UI |
-| UI | PrimeVue 或统一组件层 | 表单、表格、交互 |
+| UI | Ant Design Vue + Vue ProLayout | 表单、表格、交互 |
 | 图表 | TradingView Lightweight Charts | K线展示，遵守许可证 |
 | 后端 | Python + FastAPI | 本地 API 与服务编排 |
 | 交易引擎 | NautilusTrader（先做 PoC） | 回测、模拟与实盘运行能力 |

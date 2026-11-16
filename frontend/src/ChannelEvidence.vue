@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EvidencePicker from './EvidencePicker.vue'
 import type { ChannelPattern } from './api'
 
 const props = defineProps<{ patterns: readonly ChannelPattern[]; pattern: ChannelPattern }>()
@@ -14,12 +15,8 @@ const shortPrice = (value: string) => Number(value).toPrecision(9)
 <template>
   <details class="channel-evidence">
     <summary>{{ t('structure.channelKind.' + pattern.kind) }} · {{ t('structure.turnState.' + pattern.state) }} · {{ t('structure.channelEvidence') }}</summary>
-    <select :value="pattern.candidate_open_ms" :aria-label="t('structure.channelEvidence')"
-      @change="selection = Number(($event.target as HTMLSelectElement).value)">
-      <option v-for="row in rows" :key="row.candidate_open_ms" :value="row.candidate_open_ms">
-        {{ t('structure.channelKind.' + row.kind) }} · {{ utc(row.candidate_open_ms) }} UTC
-      </option>
-    </select>
+    <EvidencePicker :selected="pattern.candidate_open_ms" :label="t('structure.channelEvidence')"
+      :options="rows.map((row) => ({ key: row.candidate_open_ms, label: t('structure.channelKind.' + row.kind) + ' · ' + utc(row.candidate_open_ms) }))" @select="selection = $event" />
     <dl>
       <dt>{{ t('structure.turnCondition') }}</dt>
       <dd>{{ t('structure.' + (pattern.direction === 'up' ? 'closeAboveRail' : 'closeBelowRail')) }}</dd>
@@ -39,7 +36,6 @@ const shortPrice = (value: string) => Number(value).toPrecision(9)
 <style scoped>
 .channel-evidence { padding: 5px 9px; max-height: 135px; overflow: auto; border-top: 1px solid var(--border); font-size: .86rem; }
 summary { cursor: pointer; }
-select { width: auto; max-width: 100%; margin-top: 4px; }
 dl { margin: 6px 0; }
 dt { font-weight: 600; }
 dd { margin: 0 0 4px; }

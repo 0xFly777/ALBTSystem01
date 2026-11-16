@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { Button } from 'ant-design-vue'
 import { ChevronDown, RefreshCw, Save } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { type Appearance, type Config, type Language, type OutputLanguage, type SystemInfo, type SystemStatus } from './api'
@@ -77,7 +78,7 @@ async function submit() {
         <p v-if="loading" role="status">{{ t('loading') }}</p>
         <div v-else-if="!config">
           <p role="alert">{{ t('loadError') }}</p>
-          <button class="secondary" type="button" @click="emit('refresh')">{{ t('retry') }}</button>
+          <Button class="secondary" @click="emit('refresh')">{{ t('retry') }}</Button>
         </div>
         <form v-else @submit.prevent="submit">
           <template v-if="section === 'language'">
@@ -126,18 +127,18 @@ async function submit() {
           </div>
           <div class="form-actions">
             <span v-if="feedback" role="status" :class="{ error: feedback === 'saveError' }">{{ t(feedback) }}</span>
-            <button class="primary" type="submit" :disabled="saving">
-              <Save aria-hidden="true" />{{ t(saving ? 'saving' : 'save') }}
-            </button>
+            <Button type="primary" html-type="submit" :loading="saving">
+              <template #icon><Save aria-hidden="true" /></template>{{ t(saving ? 'saving' : 'save') }}
+            </Button>
           </div>
         </form>
       </template>
 
       <template v-else-if="section === 'diagnostics' || section === 'modes'">
         <SystemSummary :status="status" :info="info" :health="health" :modes-only="section === 'modes'" />
-        <button v-if="section === 'diagnostics'" class="secondary" type="button" :disabled="loading" @click="emit('refresh')">
-          <RefreshCw aria-hidden="true" />{{ t('refresh') }}
-        </button>
+        <Button v-if="section === 'diagnostics'" class="secondary" :loading="loading" @click="emit('refresh')">
+          <template #icon><RefreshCw aria-hidden="true" /></template>{{ t('refresh') }}
+        </Button>
       </template>
 
       <p v-else class="empty">{{ t('sectionEmpty.' + section) }}</p>

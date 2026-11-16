@@ -1,32 +1,29 @@
 <script setup lang="ts">
+import { Check, Layers3, Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { candidateLayers, type CandidateLayer } from './candidateLayers'
+import ToolPopover from './ToolPopover.vue'
 
 const props = defineProps<{ modelValue?: readonly CandidateLayer[] }>()
 const emit = defineEmits<{ 'update:modelValue': [CandidateLayer[]] }>()
 const { t } = useI18n()
 
-function change(layer: CandidateLayer, event: Event) {
+function toggle(layer: CandidateLayer) {
   const disabled = props.modelValue ?? []
-  const enabled = (event.target as HTMLInputElement).checked
-  emit('update:modelValue', enabled ? disabled.filter((item) => item !== layer) : [...disabled, layer])
+  emit('update:modelValue', disabled.includes(layer) ? disabled.filter((item) => item !== layer) : [...disabled, layer])
 }
 </script>
 
 <template>
-  <details class="layer-menu">
-    <summary>{{ t('structure.candidateLayers') }}</summary>
-    <div class="layer-options">
-      <label v-for="layer in candidateLayers" :key="layer">
-        <input type="checkbox" :checked="!modelValue?.includes(layer)" @change="change(layer, $event)" />
-        {{ t('structure.layer.' + layer) }}
-      </label>
+  <ToolPopover :label="t('structure.candidateLayers')" :count="candidateLayers.length - (modelValue?.length ?? 0)">
+    <template #icon><Layers3 :size="14" aria-hidden="true" /></template>
+    <div class="tool-card-grid" :aria-label="t('structure.candidateLayers')">
+      <article v-for="layer in candidateLayers" :key="layer" class="tool-card" :class="{ 'is-active': !modelValue?.includes(layer) }">
+        <button class="tool-card-toggle" type="button" :aria-pressed="!modelValue?.includes(layer)" @click="toggle(layer)">
+          <strong>{{ t('structure.layer.' + layer) }}</strong>
+          <component :is="!modelValue?.includes(layer) ? Check : Plus" :size="15" aria-hidden="true" />
+        </button>
+      </article>
     </div>
-  </details>
+  </ToolPopover>
 </template>
-
-<style scoped>
-.layer-menu { padding: 5px 9px; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
-summary { cursor: pointer; width: fit-content; }
-.layer-options { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
-</style>

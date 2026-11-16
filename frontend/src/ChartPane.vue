@@ -33,6 +33,13 @@ const doubleTurn = computed(() => turns.value.find((row) => row.second.open_ms =
 const selected = computed(() => props.instruments.find((item) => item.symbol === props.selection.instrument))
 const lastCandle = computed(() => data.value?.candles.at(-1))
 const missing = computed(() => data.value?.gaps.reduce((sum, gap) => sum + gap.missing, 0) ?? 0)
+const evidenceCount = computed(() =>
+  (disabled.value.includes('entries') ? 0 : data.value?.candidates?.length ?? 0)
+  + (disabled.value.includes('breakouts') ? 0 : data.value?.range_breaks?.length ?? 0)
+  + (disabled.value.includes('doubleTurns') ? 0 : turns.value.length)
+  + (disabled.value.includes('wedges') ? 0 : wedges.value.length)
+  + (disabled.value.includes('flags') ? 0 : flags.value.length),
+)
 const syncTime = computed(() => selected.value?.last_success_ms ?? lastCandle.value?.observed_ms)
 
 watch([() => props.selection.instrument, () => props.selection.interval], ([instrument, interval], _, onCleanup) => {
@@ -114,6 +121,10 @@ function changeInterval(event: Event) {
       <select :aria-label="t('chartPane.interval')" :value="selection.interval" @change="changeInterval">
         <option v-for="interval in marketIntervals" :key="interval" :value="interval">{{ t('chartPane.intervals.' + interval) }}</option>
       </select>
+      <div class="chart-tools">
+        <IndicatorMenu :model-value="selection.indicators" @update:model-value="emit('change', { ...selection, indicators: $event })" />
+        <CandidateLayerMenu :model-value="selection.disabledCandidateLayers" @update:model-value="emit('change', { ...selection, disabledCandidateLayers: $event })" />
+      </div>
       <div class="chart-actions">
         <button type="button" :aria-label="t('chartPane.zoomIn')" :title="t('chartPane.zoomIn')" :disabled="!lastCandle" @click="chart?.zoomIn()"><Plus aria-hidden="true" /></button>
         <button type="button" :aria-label="t('chartPane.zoomOut')" :title="t('chartPane.zoomOut')" :disabled="!lastCandle" @click="chart?.zoomOut()"><Minus aria-hidden="true" /></button>
@@ -123,8 +134,8 @@ function changeInterval(event: Event) {
         <slot name="actions" />
       </div>
     </div>
-    <IndicatorMenu :model-value="selection.indicators" @update:model-value="emit('change', { ...selection, indicators: $event })" />
-    <CandidateLayerMenu :model-value="selection.disabledCandidateLayers" @update:model-value="emit('change', { ...selection, disabledCandidateLayers: $event })" />
+
+
     <div class="chart-canvas">
       <CandleChart
         v-if="data?.candles.length"
@@ -135,11 +146,14 @@ function changeInterval(event: Event) {
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
       </p>
     </div>
-    <EntryEvidence v-if="!disabled.includes('entries')" :candidates="data?.candidates" />
-    <RangeEvidence v-if="!disabled.includes('breakouts')" :events="data?.range_breaks" :range="data?.chart_range" />
-    <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
-    <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
-    <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" />
+    <details v-if="evidenceCount || (!disabled.includes('breakouts') && data?.chart_range)" class="chart-evidence">
+      <summary>{{ t('workspace.chartEvidence') }} <span v-if="evidenceCount">· {{ evidenceCount }}</span></summary>
+      <EntryEvidence v-if="!disabled.includes('entries')" :candidates="data?.candidates" />
+      <RangeEvidence v-if="!disabled.includes('breakouts')" :events="data?.range_breaks" :range="data?.chart_range" />
+      <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
+      <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
+      <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" />
+    </details>
     <footer class="chart-footer">
       <span v-if="watchState && watchState !== 'selected'" role="status">{{ t('directory.watch.' + watchState) }}</span>
       <span v-if="error && lastCandle" role="status">{{ t('chartPane.cachedError') }}</span>
@@ -167,7 +181,7 @@ function changeInterval(event: Event) {
   background: var(--surface);
   overflow: hidden;
 }
-.chart-toolbar, .chart-footer, .chart-actions {
+.chart-toolbar, .chart-footer, .chart-actions, .chart-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -175,9 +189,12 @@ function changeInterval(event: Event) {
 }
 .chart-toolbar, .chart-footer { padding: 7px 9px; }
 .chart-toolbar { border-bottom: 1px solid var(--border); }
+.chart-evidence { max-height: 165px; overflow: auto; border-top: 1px solid var(--border); }
+.chart-evidence summary { padding: 4px 9px; font-size: .82rem; }
+.chart-evidence span { color: var(--muted); }
 .chart-footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 0.78rem; gap: 4px 12px; }
 
-.chart-toolbar select { width: auto; min-width: 0; max-width: 100%; min-height: 33px; font-size: 0.88rem; }
+.chart-toolbar select { width: auto; min-width: 0; max-width: 100%; min-height: 29px; font-size: 12px; }
 .chart-actions { margin-inline-start: auto; }
 .chart-actions :is(button, a) {
   display: inline-grid;
@@ -186,8 +203,8 @@ function changeInterval(event: Event) {
   border-radius: 6px;
   color: inherit;
   background: transparent;
-  width: 34px;
-  height: 34px;
+  width: 29px;
+  height: 29px;
   cursor: pointer;
 }
 .chart-actions button[aria-pressed="true"] { color: var(--accent); background: var(--selected); }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EvidencePicker from './EvidencePicker.vue'
 import type { ChartRange, RangeBreak } from './api'
 
 const props = defineProps<{ events?: readonly RangeBreak[]; range?: ChartRange | null }>()
@@ -16,11 +17,9 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
     <p v-if="range">{{ t('structure.rangeKinds.' + range.kind) }} · {{ range.low }} – {{ range.high }}</p>
     <details v-if="evidence">
       <summary>{{ t('structure.breakCount', { count: rows.length }) }}</summary>
-      <select :aria-label="t('structure.breakEvidence')" :value="evidence.open_ms" @change="selected = Number(($event.target as HTMLSelectElement).value)">
-        <option v-for="row in rows" :key="row.open_ms" :value="row.open_ms">
-          {{ t('structure.breakKind.' + row.kind) }} · {{ t('structure.breakDirection.' + row.direction) }} · {{ utc(row.open_ms) }} UTC
-        </option>
-      </select>
+      <EvidencePicker :selected="evidence.open_ms" :label="t('structure.breakEvidence')"
+        :options="rows.map((row) => ({ key: row.open_ms, label: t('structure.breakKind.' + row.kind) + ' · ' + t('structure.breakDirection.' + row.direction) + ' · ' + utc(row.open_ms) }))"
+        @select="selected = $event" />
       <dl>
         <dt>{{ t('structure.bounds', { low: evidence.low, high: evidence.high }) }}</dt>
         <dd>{{ t('structure.breakPrice', { before: evidence.previous_close, close: evidence.breakout_close }) }} · {{ utc(evidence.breakout_open_ms) }} UTC</dd>
@@ -39,7 +38,6 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
 <style scoped>
 .range-evidence { padding: 4px 9px; max-height: 135px; overflow: auto; border-top: 1px solid var(--border); font-size: 0.86rem; }
 summary { cursor: pointer; }
-select { width: auto; max-width: 100%; margin-top: 4px; }
 dl { margin: 6px 0; }
 dt { font-weight: 600; }
 dd { margin: 0 0 4px; }

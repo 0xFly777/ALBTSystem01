@@ -14,6 +14,7 @@
 8. Live 默认关闭；自动执行必须由后端授权和风控验证。
 9. AI 不得绕过 Risk Gateway 下单。
 10. 不得为了省模型成本而省略关键测试或安全审查。
+11. 每次同步 GitHub 前，核查本次修改涉及的旧入口、文件、样式和依赖。确认已被替代且无引用后删除，验证正常入口和测试，再推送。用户文件和仍依赖的历史资料需保留。
 
 ## 2. 子代理与模型自动调度
 
@@ -65,6 +66,7 @@
 ## 4. 技术边界
 
 - Frontend：Vue 3 + TypeScript + Vite
+- UI：Ant Design Vue + Vue ProLayout，遵循 [图表与页面设计约定](docs/UI-DESIGN.md)
 - Backend：Python + FastAPI
 - i18n：Vue I18n
 - Charts：Lightweight Charts

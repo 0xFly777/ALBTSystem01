@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button, Tag } from 'ant-design-vue'
 import InstrumentPicker from './InstrumentPicker.vue'
 import { createSystemApi, marketIntervals, type MarketInterval, type MarketStructure } from './api'
 import { useMarketStatus } from './useMarketStatus'
@@ -53,12 +54,12 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
       <select v-model="interval" :aria-label="t('chartPane.interval')">
         <option v-for="value in marketIntervals" :key="value" :value="value">{{ t('chartPane.intervals.' + value) }}</option>
       </select>
-      <button type="button" :disabled="!instrument || busy" @click="refresh">{{ t('refresh') }}</button>
+      <Button :disabled="!instrument" :loading="busy" @click="refresh">{{ t('refresh') }}</Button>
     </div>
     <p v-if="instrumentsError || failed" role="alert">{{ t('structure.error') }}</p>
     <p v-else-if="busy" role="status">{{ t('chartPane.loading') }}</p>
     <div v-if="result && !failed">
-      <p class="result"><strong>{{ t('structure.state.' + result.state) }}</strong> · {{ t('structure.reason.' + result.reason) }}</p>
+      <p class="result"><Tag :color="result.state === 'uptrend' ? 'green' : result.state === 'downtrend' ? 'red' : 'blue'">{{ t('structure.state.' + result.state) }}</Tag>{{ t('structure.reason.' + result.reason) }}</p>
       <p>{{ t('structure.evidence', { count: result.bar_count, rule: result.rule_version }) }}</p>
       <p v-if="result.window_start_ms !== null && result.window_end_ms !== null">
         {{ utc(result.window_start_ms) }} – {{ utc(result.window_end_ms) }} UTC
@@ -81,10 +82,10 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
 </template>
 
 <style scoped>
-.structure { padding: 16px; }
+.structure { padding: 14px; }
 .source { color: var(--muted); }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
-.controls :is(button, select) { width: auto; min-height: 35px; padding: 5px 9px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--surface-control); }
+.controls select { width: auto; min-height: 35px; padding: 5px 9px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--surface-control); }
 .result { margin-block: 8px; }
 .table-scroll { overflow: auto; margin-top: 14px; }
 table { text-align: left; border-collapse: collapse; width: 100%; }
