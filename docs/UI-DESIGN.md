@@ -1,6 +1,6 @@
 # Trading workspace UI
 
-The Vue app uses Ant Design Vue for controls, configuration and cards, and the Vue ProLayout component for the terminal shell. Route groups are Market and Trading, Research, and System. Keep SIM/Paper status and local connection visible in the header. Trading and risk screens only present the current verified mode and available actions.
+The Vue app uses Ant Design Vue for controls, configuration and cards, and the Vue ProLayout component for the terminal shell. Route groups are Market and Trading, Research, and System. Keep SIM/Paper status and local connection visible in the header. Trading and risk screens only present the current verified mode and available actions. The shell fills at least the viewport height, and page sections use the available workspace width. Let content grow and scroll vertically, and stack columns or wrap controls on smaller screens.
 
 Market pages prioritize usable chart area. Keep instrument, period, indicators, overlays and viewport actions in separate compact toolbar groups. Use card popovers for indicator catalogs and candidate filters. A single click toggles a card, while applicable parameters remain editable on that card. Store settings at the chart pane level and preserve the replay prefix boundary when rendering evidence or indicators. Collapse evidence and alerts into contextual areas below the chart. Chart panels must remain usable at narrow viewport widths and in detached windows.
 

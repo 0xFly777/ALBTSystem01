@@ -48,7 +48,7 @@ const items = computed(() => [
 </template>
 
 <style scoped>
-.overview { display: grid; gap: 12px; max-width: 1160px; }
+.overview { display: grid; gap: 12px; }
 .overview-status, .overview-work { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .overview-work { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .overview-work p { margin-bottom: 12px; }

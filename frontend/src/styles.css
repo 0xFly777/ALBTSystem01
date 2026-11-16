@@ -51,6 +51,7 @@ svg { flex-shrink: 0; stroke-width: 1.8; }
 p { color: var(--muted); }
 
 .terminal-shell .ant-layout { min-width: 0; background: var(--background); }
+.terminal-shell .ant-pro-basicLayout { display: flex; flex-direction: column; min-height: 100dvh; }
 .terminal-shell .ant-layout-sider,
 .terminal-shell .ant-pro-sider-menu,
 .ant-drawer .ant-layout-sider { background: var(--sidebar); }
@@ -79,11 +80,10 @@ p { color: var(--muted); }
 .terminal-status i.good { background: var(--accent); }
 .workspace { min-width: 0; padding: 14px 18px 32px; }
 .workspace h1 { font-size: clamp(19px, 2vw, 25px); letter-spacing: -.02em; font-weight: 690; margin-bottom: 10px; }
-.module-status { max-width: 860px; }
 .market-workspace > h1 { position: absolute; width: 1px; height: 1px; margin: -1px; clip-path: inset(50%); overflow: hidden; }
 
 .panel { min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
-.settings-layout { display: grid; grid-template-columns: minmax(148px, 192px) minmax(0, 1fr); gap: 12px; max-width: 1160px; align-items: start; }
+.settings-layout { display: grid; grid-template-columns: minmax(148px, 192px) minmax(0, 1fr); gap: 12px; align-items: start; }
 .settings-nav { display: grid; gap: 3px; padding: 6px; }
 .settings-nav a { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 6px; min-height: 33px; }
 .settings-nav svg { width: 16px; height: 16px; }
