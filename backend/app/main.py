@@ -21,6 +21,7 @@ from .database import Database
 from .hyperliquid import MarketCollector
 from .market import MarketRepository
 from .market_api import router as market_api
+from .replay import ReplayStore, router as replay_api
 from .security import is_local_request, require_session
 
 LOGGER = logging.getLogger("uvicorn.error")
@@ -98,6 +99,7 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
         diagnostic_event(logging.INFO, "app_started", database="ok", migration_version=database.migration_version())
         repository = MarketRepository(database)
         application.state.market_repository = repository
+        application.state.replay_store = ReplayStore()
         collector = MarketCollector(repository) if os.environ.get("ALBT_MARKET_DATA") == "1" else None
         application.state.market_collector = collector
         task = asyncio.create_task(collector.run()) if collector is not None else None
@@ -161,6 +163,7 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
     application.include_router(public_api)
     application.include_router(system_api)
     application.include_router(market_api)
+    application.include_router(replay_api)
     dist = frontend_dist.resolve()
 
     @application.api_route("/{resource:path}", methods=["GET", "HEAD"], include_in_schema=False)

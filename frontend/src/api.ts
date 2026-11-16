@@ -64,6 +64,13 @@ export interface MarketCandles {
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 
+export interface ReplayFrame extends MarketCandles {
+  id: string
+  step: number
+  total: number
+  clock_ms: number | null
+}
+
 export function createSystemApi(request: typeof fetch = fetch) {
   let session: Promise<string> | undefined
 
@@ -101,6 +108,10 @@ export function createSystemApi(request: typeof fetch = fetch) {
   }
 
   return {
+    createReplay: (selection: { instrument: string; interval: MarketInterval }, signal?: AbortSignal) =>
+      authorized<ReplayFrame>('/market/replay', 'POST', selection, signal),
+    replayStep: (id: string, step: number, signal?: AbortSignal) =>
+      authorized<ReplayFrame>('/market/replay/' + encodeURIComponent(id) + '?step=' + step, 'GET', undefined, signal),
     marketStatus: (signal?: AbortSignal) => authorized<MarketStatus>('/market/status', 'GET', undefined, signal),
     marketCandles: (instrument: string, interval: MarketInterval, signal?: AbortSignal) => {
       const query = new URLSearchParams({ instrument, interval, limit: '500' })

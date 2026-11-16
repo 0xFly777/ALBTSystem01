@@ -1,3 +1,4 @@
+import { replayEn, replayZh } from './replayMessages'
 import { createI18n } from 'vue-i18n'
 import type { Language } from './api'
 import { chartLayoutEn, chartLayoutZh } from './chartMessages'
@@ -54,6 +55,7 @@ const en = {
   version: 'Application Version',
   healthy: 'Available',
   unavailable: 'Unavailable',
+  replay: replayEn,
   chartLayout: chartLayoutEn,
   chartPane: {
     title: 'Candlestick chart',
@@ -158,6 +160,7 @@ const zh: Messages = {
   version: '应用版本',
   healthy: '可用',
   unavailable: '不可用',
+  replay: replayZh,
   chartLayout: chartLayoutZh,
   chartPane: {
     title: 'K 线图',

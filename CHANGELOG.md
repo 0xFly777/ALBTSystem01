@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added closed-candle historical replay with single-bar steps, playback speed, seeking, and server-enforced per-step snapshot visibility.
+
 - Added an opt-in Hyperliquid Testnet public market feed with SQLite candle storage, overlapping backfill, and local availability status.
 - Added protected market API reads and gap-aware 1m through 1d candle views.
 - Added a Lightweight Charts workspace with live Testnet candles, independent pane selection and scaling, draggable layouts, detached charts, and local layout persistence.

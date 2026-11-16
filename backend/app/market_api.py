@@ -1,8 +1,9 @@
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from .market import INTERVAL_MS, MarketRepository
+from .market import INTERVAL_MS, Candle, MarketRepository
 from .security import require_session
 
 router = APIRouter(prefix="/api/v1/market", dependencies=[Depends(require_session)])
@@ -50,6 +51,10 @@ def candles(
         limit=limit,
         include_forming=include_forming,
     )
+    return candle_payload(instrument, interval, rows)
+
+
+def candle_payload(instrument: str, interval: Interval, rows: Sequence[Candle]) -> dict:
     interval_ms = INTERVAL_MS[interval]
     gaps = [
         {"start_ms": before.end_ms, "end_ms": after.open_ms, "missing": (after.open_ms - before.end_ms) // interval_ms}

@@ -228,3 +228,41 @@ def test_market_migration_preserves_phase_zero_settings(tmp_path: Path) -> None:
         auth = authorize(client)
         assert client.get(f"{API}/system/config", headers=auth).json()["language"] == "zh-CN"
         assert client.get(f"{API}/system/status", headers=auth).json()["migration_version"] == SCHEMA_VERSION
+
+def test_replay_returns_only_frozen_closed_prefix(tmp_path: Path) -> None:
+    symbol = "HL:TESTNET:PERP:BTC"
+    route = f"{API}/market/replay"
+    selection = {"instrument": symbol, "interval": "1m"}
+    with client_for(tmp_path) as client:
+        repository = client.app.state.market_repository
+        repository.upsert([
+            Candle(symbol, 0, "10", "11", "9", "10", "1", 240_000, True),
+            Candle(symbol, 120_000, "20", "21", "19", "20", "1", 180_000, True),
+            Candle(symbol, 180_000, "30", "31", "29", "30", "1", 181_000, False),
+        ])
+        assert client.post(route, json=selection).status_code == 401
+        auth = authorize(client)
+        initial = client.post(route, headers=auth, json=selection).json()
+        assert initial["step"] == 0 and initial["total"] == 2
+        assert initial["clock_ms"] is None and initial["candles"] == [] and initial["gaps"] == []
+
+        url = f"{route}/{initial['id']}"
+        assert client.get(url, params={"step": 1}).status_code == 401
+        first = client.get(url, headers=auth, params={"step": 1}).json()
+        assert first["clock_ms"] == 240_000 and first["gaps"] == []
+        assert [row["close"] for row in first["candles"]] == ["10"]
+
+        repository.upsert([
+            Candle(symbol, 0, "15", "16", "14", "15", "1", 300_000, True),
+            Candle(symbol, 180_000, "30", "31", "29", "30", "1", 301_000, True),
+        ])
+        latest = client.get(url, headers=auth, params={"step": 2}).json()
+        assert latest["clock_ms"] == 240_000
+        assert [row["close"] for row in latest["candles"]] == ["10", "20"]
+        assert latest["gaps"] == [{"start_ms": 60_000, "end_ms": 120_000, "missing": 1}]
+        assert client.get(url, headers=auth, params={"step": 1}).json() == first
+        for invalid in (-1, 3, 501):
+            assert client.get(url, headers=auth, params={"step": invalid}).status_code == 422
+        assert client.get(f"{route}/unknown", headers=auth, params={"step": 1}).status_code == 404
+        assert client.post(route, headers=auth, json=selection | {"start_ms": 10, "end_ms": 10}).status_code == 422
+        assert client.post(route, headers=auth, json=selection | {"limit": 501}).status_code == 422

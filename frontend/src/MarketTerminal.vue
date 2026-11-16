@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { onUnmounted, watchEffect } from 'vue'
+import { onUnmounted, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChartPane from './ChartPane.vue'
 import ChartWorkspace from './ChartWorkspace.vue'
 import MarketFeed from './MarketFeed.vue'
+import ReplayWorkspace from './ReplayWorkspace.vue'
 import type { ChartSelection } from './chartRoute'
 import { useMarketStatus } from './useMarketStatus'
 
 const props = defineProps<{ detached?: ChartSelection }>()
 const emit = defineEmits<{ selection: [ChartSelection] }>()
 const { t } = useI18n()
+const replay = ref(false)
 const { status, error, instruments } = useMarketStatus()
 
 watchEffect(() => {
@@ -30,8 +32,13 @@ onUnmounted(() => { document.title = 'ALBTSystem' })
     </footer>
   </div>
   <div v-else class="market-terminal">
-    <ChartWorkspace :instruments="instruments" />
-    <details class="feed-details">
+    <div class="market-modes" role="group" :aria-label="t('modules.market')">
+      <button type="button" :aria-pressed="!replay" @click="replay = false">{{ t('replay.live') }}</button>
+      <button type="button" :aria-pressed="replay" @click="replay = true">{{ t('replay.title') }}</button>
+    </div>
+    <ReplayWorkspace v-if="replay" :instruments="instruments" />
+    <ChartWorkspace v-else :instruments="instruments" />
+    <details v-if="!replay" class="feed-details">
       <summary>{{ t('chartPane.feed') }} · {{ t('marketFeed.title') }}</summary>
       <MarketFeed :status="status" :error="error" />
     </details>
@@ -59,6 +66,9 @@ onUnmounted(() => { document.title = 'ALBTSystem' })
 }
 .detached-market header a, .chart-attribution a { text-decoration: underline; }
 .detached-market :deep(.chart-pane) { min-height: 245px; }
+.market-modes { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.market-modes button { padding: 5px 10px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--surface-control); }
+.market-modes button[aria-pressed='true'] { color: var(--accent); background: var(--selected); border-color: var(--accent); }
 .feed-details {
   margin-top: 12px;
   padding: 10px 14px;
