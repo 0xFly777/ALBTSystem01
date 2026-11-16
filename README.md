@@ -1,0 +1,29 @@
+# ALBTSystem
+
+ALBTSystem is a local-first workspace for multi-market trading research. Phase 0 establishes the application shell and configuration foundation; it does not provide live market data, trading, or AI execution.
+
+## Requirements
+
+Use PowerShell 7 on Windows, Git, CPython 3.13.x, Node.js 24.18, and npm 11.16. `scripts/setup.ps1` creates `.venv` when needed, installs the locked backend requirements and frontend npm dependencies, and builds the frontend. It does not install system software.
+
+## Clone and start
+
+```powershell
+git clone https://github.com/0xFly777/ALBTSystem01.git ALBTSystem
+cd ALBTSystem
+.\scripts\setup.ps1
+.\scripts\check.ps1
+.\scripts\start.ps1
+```
+
+Open [http://127.0.0.1:9058](http://127.0.0.1:9058). The FastAPI service runs through Uvicorn on `127.0.0.1:9058`; it checks port availability first and exits with an error if the port is occupied. Press Ctrl+C to stop the foreground server, or run `.\scripts\stop.ps1` from another PowerShell window; the stop script verifies that the listener belongs to this checkout before stopping it. `scripts/check.ps1` runs backend pytest, frontend typecheck/tests/build, then checks ignored-path examples.
+
+The canonical project decisions are in [ALBTSystem_MASTER.md](ALBTSystem_MASTER.md), [CODEX_DEVELOPMENT.md](CODEX_DEVELOPMENT.md), and [PHASE_0_TASKS.md](PHASE_0_TASKS.md). See [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/SECURITY.md](docs/SECURITY.md).
+
+## Data and safety
+
+Runtime data belongs outside the clone. `ALBT_DATA_DIR` may override the platform user-data default; see configuration docs. Never commit `.env`, credentials, databases, logs, backups, or market data. Default trading mode is Paper; Live and automatic execution remain disabled. No real orders are in scope for Phase 0.
+
+## Phase 0 limits
+
+System Settings saves the interface language, AI response language, and appearance to SQLite. Other settings display the current availability or configuration status. Market data, price action analysis, model calls, backtests, simulated order execution, and exchange connections are scheduled for later phases.
