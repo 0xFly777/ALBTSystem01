@@ -1,7 +1,7 @@
 import {
   Activity, Bell, Bot, Brain, ChartCandlestick, CircleGauge, Database, FlaskConical,
   Globe2, House, Layers, Monitor, Play, Plug, Settings, Shield, Terminal, Wallet,
-  ArrowLeftRight,
+  ArrowLeftRight, BookOpen,
 } from '@lucide/vue'
 
 export const modules = {
@@ -15,6 +15,7 @@ export const modules = {
   risk: Shield,
   lab: FlaskConical,
   settings: Settings,
+  usage: BookOpen,
 }
 
 export const sections = {

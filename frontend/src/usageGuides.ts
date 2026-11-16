@@ -1,0 +1,102 @@
+export const usageGuides = {
+  'zh-CN': {
+    open: '打开功能',
+    guides: [
+      {
+        title: '行情图表与技术指标',
+        route: '#/market',
+        steps: [
+          '打开「行情终端 → 行情图表」，选择合约与周期。单图、双图和四图中的每张图都可以独立配置。',
+          '在图表的「指标」中添加成交量、SMA、EMA、布林带、RSI 或 MACD。可分别调整参数、隐藏或移除指标。',
+          '带轮廓的当前 K 线仍在形成。查看图表下方的数据状态，区分实时采集、历史缓存和数据缺口。',
+        ],
+      },
+      {
+        title: '候选图层与信号 K 线评分',
+        route: '#/market',
+        steps: [
+          '打开所选图表的「候选图层」，可同时启用入场、区间突破、双顶双底、楔形和旗形。',
+          '分数标在对应的已收盘 K 线旁。密集区域优先显示有空间的评分文字，其余候选仍保留符号。放大图表或打开「候选证据」查看。',
+          '证据卡列出同向实体、同向收盘位置和反向拒绝影线三项分数，满分 100。H1/H2/L1/L2 评的是触发前一根 K 线。评分描述 K 线形态，候选仍按各自的规则确认。',
+        ],
+      },
+      {
+        title: '历史回放',
+        route: '#/market',
+        steps: [
+          '打开「行情终端 → 历史回放」，选定品种与周期后点击「开始新回放」。',
+          '用单步、播放或进度滑块控制回放。图表、指标与候选证据只使用当前进度已经揭示的 K 线。',
+        ],
+      },
+      {
+        title: '阿布价格行为',
+        route: '#/priceAction',
+        steps: [
+          '选择合约和周期，查看已收盘 K 线对应的趋势、区间或结构未明状态。',
+          '波段表显示拐点时间与确认时间。两者之间的 K 线用于确认拐点，阅读回放时以确认时间为准。',
+        ],
+      },
+      {
+        title: '系统设置与运行注意事项',
+        route: '#/settings/language',
+        steps: [
+          '在「系统设置」调整界面语言和外观，在诊断中查看本地连接和数据库状态。',
+          '行情采集连接 Hyperliquid 测试网。当前系统为模拟模式，实盘与自动执行关闭。请勿在项目文件、日志或截图中保存账户密钥。',
+        ],
+      },
+    ],
+    restartTitle: '手动重启本地服务',
+    restartIntro: '打开 PowerShell 7，进入安装目录。下面以 C:\\ALBTSystem-V1 为例。在原来的窗口前台运行时，也可以按 Ctrl+C 停止，然后重新执行启动命令。',
+    restartDone: '看到监听 127.0.0.1:9058 后刷新浏览器。保持启动窗口打开。若刚更新源码且前端尚未构建，先运行 npm.cmd --prefix frontend run build。',
+  },
+  en: {
+    open: 'Open workspace',
+    guides: [
+      {
+        title: 'Market charts and indicators',
+        route: '#/market',
+        steps: [
+          'Open Market Terminal → Market Charts and choose an instrument and interval. Each pane in the single, double or quad layout has its own settings.',
+          'Use Indicators to add volume, SMA, EMA, Bollinger Bands, RSI or MACD. Adjust, hide or remove each indicator independently.',
+          'The outlined current candle is still forming. Check the status beneath the chart for collection, cached history and gaps.',
+        ],
+      },
+      {
+        title: 'Candidate layers and signal bar scores',
+        route: '#/market',
+        steps: [
+          'Open Candidate layers to enable entries, range breakouts, double tops and bottoms, wedges or flags on this chart.',
+          'Each score marks a closed candle. Crowded areas keep symbols and prioritize score labels that fit. Zoom in or open the evidence panel for details.',
+          'Evidence lists directional body, close position and rejection wick points out of 100. H1/H2/L1/L2 score the preceding signal candle. Each candidate follows its own confirmation rules.',
+        ],
+      },
+      {
+        title: 'Historical replay',
+        route: '#/market',
+        steps: [
+          'Open Market Terminal → Historical Replay, choose an instrument and interval, and start a new replay.',
+          'Step, play or use the progress slider. Charts, indicators and candidate evidence use the candles revealed at the current step.',
+        ],
+      },
+      {
+        title: 'Price action structure',
+        route: '#/priceAction',
+        steps: [
+          'Select an instrument and interval to inspect the market structure based on closed candles.',
+          'The swing table records the pivot time and confirmation time. Use the confirmation time when reviewing a replay.',
+        ],
+      },
+      {
+        title: 'System settings and operating notes',
+        route: '#/settings/language',
+        steps: [
+          'Use System Settings to change the interface language and appearance or check connection and database health in Diagnostics.',
+          'Market collection connects to Hyperliquid Testnet. The system runs in Paper mode with live and automatic execution disabled. Keep account keys out of project files, logs and screenshots.',
+        ],
+      },
+    ],
+    restartTitle: 'Restart the local service',
+    restartIntro: 'Open PowerShell 7 and change to your installation directory. The example uses C:\\ALBTSystem-V1. You can also press Ctrl+C in the original server terminal and run the start command again.',
+    restartDone: 'When the server listens on 127.0.0.1:9058, refresh the browser and keep the server terminal open. If you updated the source and still need to build the frontend, first run npm.cmd --prefix frontend run build.',
+  },
+}

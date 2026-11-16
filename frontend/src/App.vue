@@ -11,6 +11,7 @@ import ModuleStatus from './ModuleStatus.vue'
 import { detachedChartHash, readDetachedChart, type ChartSelection } from './chartRoute'
 
 const MarketTerminal = defineAsyncComponent(() => import('./MarketTerminal.vue'))
+const UsageCenter = defineAsyncComponent(() => import('./UsageCenter.vue'))
 const StructurePanel = defineAsyncComponent(() => import('./StructurePanel.vue'))
 const { t, locale } = useI18n()
 const api = createSystemApi()
@@ -105,6 +106,7 @@ onUnmounted(() => {
         :section="active.section" :config="config" :info="info" :status="status"
         :health="health" :loading="loading" :save="save" @refresh="refresh" @preview-theme="theme = $event" />
       <MarketTerminal v-else-if="active.module === 'market'" />
+      <UsageCenter v-else-if="active.module === 'usage'" />
       <StructurePanel v-else-if="active.module === 'priceAction'" />
       <WorkspaceOverview v-else-if="active.module === 'dashboard'" :status="status" :info="info" :health="health" />
       <ModuleStatus v-else :module="active.module" :status="status" />

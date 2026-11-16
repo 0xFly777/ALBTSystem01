@@ -1,6 +1,6 @@
 # ALBTSystem
 
-ALBTSystem is a local-first workspace for multi-market trading research. Phase 0 establishes the application shell and configuration foundation; it does not provide live market data, trading, or AI execution.
+ALBTSystem is a local-first workspace for multi-market trading research. The application provides Hyperliquid Testnet charts, historical replay and price action research.
 
 ## Requirements
 
@@ -20,10 +20,12 @@ Open [http://127.0.0.1:9058](http://127.0.0.1:9058). The FastAPI service runs th
 
 The canonical project decisions are in [ALBTSystem_MASTER.md](ALBTSystem_MASTER.md), [CODEX_DEVELOPMENT.md](CODEX_DEVELOPMENT.md), and [PHASE_0_TASKS.md](PHASE_0_TASKS.md). See [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/SECURITY.md](docs/SECURITY.md).
 
+For tutorials and operating notes, open **System → Usage Center** in the app.
+
 ## Data and safety
 
 Runtime data belongs outside the clone. `ALBT_DATA_DIR` may override the platform user-data default; see configuration docs. Never commit `.env`, credentials, databases, logs, backups, or market data. Default trading mode is Paper; Live and automatic execution remain disabled. No real orders are in scope for Phase 0.
 
 ## Market data and trading
 
-System Settings saves the interface language, AI response language, and appearance to SQLite. Other settings display the current availability or configuration status. For public Hyperliquid Testnet market data, start with `-MarketData`. See [market data operation and APIs](docs/MARKET-DATA.md) and the [chart workspace plan](docs/CHART-WORKSPACE.md). Trading, price action analysis, model calls, and backtests are not active.
+System Settings saves the interface language, AI response language, and appearance to SQLite. Other settings display the current availability or configuration status. For public Hyperliquid Testnet market data, start with `-MarketData`. See [market data operation and APIs](docs/MARKET-DATA.md) and the [chart workspace plan](docs/CHART-WORKSPACE.md). Trading execution, model calls, and backtests are not active.

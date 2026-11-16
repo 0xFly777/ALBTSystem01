@@ -12,7 +12,7 @@ const collapsed = ref(false)
 const groups = [
   { name: 'markets', pages: ['dashboard', 'market', 'trading'] },
   { name: 'research', pages: ['priceAction', 'strategies', 'backtests', 'lab', 'intelligence'] },
-  { name: 'system', pages: ['risk', 'settings'] },
+  { name: 'system', pages: ['risk', 'settings', 'usage'] },
 ] satisfies { name: string; pages: Module[] }[]
 
 function openPage() {
