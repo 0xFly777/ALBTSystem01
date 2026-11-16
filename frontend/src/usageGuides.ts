@@ -48,7 +48,7 @@ export const usageGuides = {
     ],
     restartTitle: '手动重启本地服务',
     restartIntro: '打开 PowerShell 7，进入安装目录。下面以 C:\\ALBTSystem-V1 为例。在原来的窗口前台运行时，也可以按 Ctrl+C 停止，然后重新执行启动命令。',
-    restartDone: '看到监听 127.0.0.1:9058 后刷新浏览器。保持启动窗口打开。若刚更新源码且前端尚未构建，先运行 npm.cmd --prefix frontend run build。',
+    restartDone: '看到监听 127.0.0.1:9058 后，在浏览器地址栏打开 http://127.0.0.1:9058。保持启动窗口打开。若刚更新源码且前端尚未构建，先运行 npm.cmd --prefix frontend run build。',
   },
   en: {
     open: 'Open workspace',
@@ -99,6 +99,6 @@ export const usageGuides = {
     ],
     restartTitle: 'Restart the local service',
     restartIntro: 'Open PowerShell 7 and change to your installation directory. The example uses C:\\ALBTSystem-V1. You can also press Ctrl+C in the original server terminal and run the start command again.',
-    restartDone: 'When the server listens on 127.0.0.1:9058, refresh the browser and keep the server terminal open. If you updated the source and still need to build the frontend, first run npm.cmd --prefix frontend run build.',
+    restartDone: 'When the server listens on 127.0.0.1:9058, open http://127.0.0.1:9058 in the browser address bar and keep the server terminal open. If you updated the source and still need to build the frontend, first run npm.cmd --prefix frontend run build.',
   },
 }

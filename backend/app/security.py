@@ -16,10 +16,18 @@ def is_local_request(request: Request) -> bool:
     hosts = request.headers.getlist("host")
     origins = request.headers.getlist("origin")
     fetch_sites = request.headers.getlist("sec-fetch-site")
+    if hosts != [LOCAL_HOST] or (origins and (len(origins) != 1 or origins[0] not in ALLOWED_ORIGINS)):
+        return False
+    if not fetch_sites or (len(fetch_sites) == 1 and fetch_sites[0] in LOCAL_FETCH_SITES):
+        return True
+
+    # External links may open the public app shell in a top-level tab.
     return (
-        hosts == [LOCAL_HOST]
-        and (not origins or (len(origins) == 1 and origins[0] in ALLOWED_ORIGINS))
-        and (not fetch_sites or (len(fetch_sites) == 1 and fetch_sites[0] in LOCAL_FETCH_SITES))
+        request.method == "GET"
+        and request.url.path == "/"
+        and fetch_sites in (["cross-site"], ["same-site"])
+        and request.headers.getlist("sec-fetch-mode") == ["navigate"]
+        and request.headers.getlist("sec-fetch-dest") == ["document"]
     )
 
 

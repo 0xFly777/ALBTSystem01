@@ -90,6 +90,32 @@ def test_local_access_rejects_cross_origin_and_untrusted_host(tmp_path: Path, he
             assert response.json() == {"error": {"code": "local_access_denied"}}
 
 
+def test_external_link_can_open_app_shell_but_cannot_access_api(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<title>ALBTSystem</title>", encoding="utf-8")
+    navigation = {
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+    }
+    with client_for(tmp_path, dist) as client:
+        response = client.get("/", headers=navigation)
+        assert response.status_code == 200
+        assert response.text == "<title>ALBTSystem</title>"
+        assert response.headers["X-Frame-Options"] == "DENY"
+        for path in ("/api/v1/session", "/api/v1/system/config", "/index.html"):
+            assert client.get(path, headers=navigation).status_code == 403
+        for override in (
+            {"Sec-Fetch-Dest": "iframe"},
+            {"Sec-Fetch-Mode": "cors"},
+            {"Host": "attacker.example:9058"},
+            {"Origin": "https://attacker.example"},
+        ):
+            assert client.get("/", headers={**navigation, **override}).status_code == 403
+        assert client.post("/", headers=navigation).status_code == 403
+
+
 def test_dev_proxy_origin_and_remote_peer(tmp_path: Path) -> None:
     with client_for(tmp_path) as client:
         assert client.get(
