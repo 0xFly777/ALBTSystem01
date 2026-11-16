@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import SignalBarEvidence from './SignalBarEvidence.vue'
 import EvidencePicker from './EvidencePicker.vue'
 import type { ChartRange, RangeBreak } from './api'
 
@@ -21,6 +22,7 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
         :options="rows.map((row) => ({ key: row.open_ms, label: t('structure.breakKind.' + row.kind) + ' · ' + t('structure.breakDirection.' + row.direction) + ' · ' + utc(row.open_ms) }))"
         @select="selected = $event" />
       <dl>
+        <SignalBarEvidence :quality="evidence.signal_bar_quality" />
         <dt>{{ t('structure.bounds', { low: evidence.low, high: evidence.high }) }}</dt>
         <dd>{{ t('structure.breakPrice', { before: evidence.previous_close, close: evidence.breakout_close }) }} · {{ utc(evidence.breakout_open_ms) }} UTC</dd>
         <template v-if="evidence.kind === 'failed_breakout'">

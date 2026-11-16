@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from .market import Candle
+from .signal_bar import signal_bar_quality
 
 BREAKOUT_VERSION = "range-break-v1"
 FAILURE_BARS = 3
@@ -31,6 +32,7 @@ class RangeBreakCounter:
                 return {
                     **original, "kind": "failed_breakout", "open_ms": current.open_ms,
                     "close": current.close, "available_ms": available_ms,
+                    "signal_bar_quality": signal_bar_quality(current, original["direction"] == "down"),
                     "bars_since_break": FAILURE_BARS + 1 - pending.bars_left,
                 }
             pending.bars_left -= 1
@@ -53,6 +55,7 @@ class RangeBreakCounter:
             "open_ms": current.open_ms,
             "available_ms": available_ms,
             "close": current.close,
+            "signal_bar_quality": signal_bar_quality(current, close > high),
             "breakout_open_ms": current.open_ms,
             "breakout_close": current.close,
             "previous_close": previous.close,

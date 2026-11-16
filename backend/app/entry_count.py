@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Literal
 
 from .market import Candle
+from .signal_bar import signal_bar_quality
 
 PATTERN_VERSION = "entry-count-v1"
 Direction = Literal["uptrend", "downtrend"]
@@ -62,6 +63,7 @@ class EntryCounter:
             "context": context,
             "open_ms": current.open_ms,
             "available_ms": available_ms,
+            "signal_bar_quality": signal_bar_quality(previous, bullish),
             "previous_open_ms": previous.open_ms,
             "trigger_price": previous.high if bullish else previous.low,
             "observed_price": current.high if bullish else current.low,

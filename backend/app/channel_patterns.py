@@ -4,6 +4,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 from .market import Candle
+from .signal_bar import signal_bar_quality
 
 RULE_VERSION = "channel-pattern-v1"
 MAX_BARS = 100
@@ -93,6 +94,7 @@ class ChannelCounter:
                 or not lower_now <= Decimal(current.close) <= upper_now):
             return
         pattern = {
+            "signal_bar_quality": signal_bar_quality(current, direction == "up"),
             "kind": kind, "direction": direction, "state": "candidate", "rule_version": RULE_VERSION,
             "pivots": [dict(row) for row in pivots], "upper": [dict(row) for row in upper],
             "lower": [dict(row) for row in lower], "candidate_open_ms": current.open_ms,

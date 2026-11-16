@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import SignalBarEvidence from './SignalBarEvidence.vue'
 import EvidencePicker from './EvidencePicker.vue'
 import type { DoubleTurn } from './api'
 
@@ -17,6 +18,7 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
     <EvidencePicker :selected="pattern.second.open_ms" :label="t('structure.turnEvidence')"
       :options="rows.map((row) => ({ key: row.second.open_ms, label: t('structure.turnKind.' + row.kind) + ' · ' + utc(row.second.open_ms) }))" @select="selection = $event" />
     <dl>
+      <SignalBarEvidence :quality="pattern.signal_bar_quality" />
       <dt>{{ t('structure.turnFirst') }}</dt><dd>{{ pattern.first.price }} · {{ utc(pattern.first.open_ms) }} UTC</dd>
       <dt>{{ t('structure.turnSecond') }}</dt><dd>{{ pattern.second.price }} · {{ utc(pattern.second.open_ms) }} UTC</dd>
       <dt>{{ t('structure.neckline') }}</dt><dd>{{ pattern.neckline.price }} · {{ utc(pattern.neckline.open_ms) }} UTC</dd>

@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from .market import Candle
+from .signal_bar import signal_bar_quality
 
 RULE_VERSION = "double-turn-v1"
 MAX_DIFFERENCE = Decimal("0.003")
@@ -63,6 +64,7 @@ class DoubleTurnCounter:
             "first": dict(first),
             "neckline": dict(neckline),
             "second": dict(second),
+            "signal_bar_quality": signal_bar_quality(current, not top),
             "candidate_open_ms": current.open_ms,
             "candidate_available_ms": available_ms,
             "invalidation_price": str(invalidation),

@@ -45,3 +45,11 @@ The chart labels the selected pattern's first and second extrema and draws its n
 A candidate is available when the last pivot is confirmed and the confirming bar closes between the projected rails. A subsequent close through the intended rail confirms it. A close through the opposite rail invalidates it, and the candidate expires after 20 closed candles or when the rails meet. Gaps reset the structure. Replay uses only its current prefix.
 
 The chart draws the two selected rails and numbers the five pivots. The evidence shows their prices and times, which rail is required for confirmation, and the actual closing price versus the projected level on the outcome candle. The per-chart candidate layer menu can independently show entry counts, range breakouts, double tops and bottoms, wedges, and flags. One wedge and one flag can be drawn together, with the instance for each set chosen in its evidence list.
+
+## Signal bar quality
+
+The live chart and replay return `signal_bar_quality` with the scored candle's opening time, direction, total and component points. Entry counts score the preceding signal candle whose extreme is crossed. Range breakouts score the breakout candle, and failed breakouts score the reentry candle in the opposite direction. Double turns, wedges and flags score the candle on which the candidate first becomes available. Subsequent confirmation or invalidation leaves that score intact.
+
+`signal-bar-v1` divides each measured length by the candle's high–low range. The body in the candidate direction contributes up to 50 points, close proximity to the directional extreme up to 30, and the wick on the opposite side of the body up to 20. Each component rounds to the nearest point with ties rounded up. A zero-range candle scores zero. The score is descriptive and does not change detection or confirmation rules.
+
+Enabled candidate layers show the score beside the scored candle. For double turns, wedges and flags, choosing an instance in the evidence list updates its score marker along with its structure overlay. Expand the evidence card to see the three component scores.

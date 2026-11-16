@@ -1,5 +1,6 @@
 export const structureEn = {
   overlay: 'Show confirmed swing markers', overlayCount: '{count} confirmed swings', highShort: 'H', lowShort: 'L',
+  signalBarQuality: 'Signal bar quality', signalBarBody: 'Directional body', signalBarClose: 'Directional close position', signalBarWick: 'Rejection wick',
   candidateCount: '{count} entry candidates · View evidence', candidate: 'Entry candidate',
   trigger: 'Trigger vs prior bar', pullback: 'Pullback started', rearm: 'Second attempt armed', available: 'Candidate available',
   rangeKinds: { confirmed_range: 'Confirmed range', break_reference: 'Breakout reference' },
@@ -32,6 +33,7 @@ export const structureEn = {
 }
 export const structureZh: typeof structureEn = {
   overlay: '标注已确认波段', overlayCount: '{count} 个已确认波段', highShort: '高', lowShort: '低',
+  signalBarQuality: '信号 K 线质量', signalBarBody: '同向实体', signalBarClose: '同向收盘位置', signalBarWick: '反向拒绝影线',
   candidateCount: '{count} 个入场候选 · 查看证据', candidate: '入场候选',
   trigger: '触发价与前一根比较', pullback: '回调起点', rearm: '二次尝试准备时间', available: '候选可用时间',
   rangeKinds: { confirmed_range: '已确认区间', break_reference: '突破参考区间' },

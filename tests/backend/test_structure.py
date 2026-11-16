@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import create_app
 from backend.app.market import Candle, MINUTE_MS
+from backend.app.signal_bar import signal_bar_quality
 from backend.app.structure import analyze
 
 SYMBOL = "HL:TESTNET:PERP:BTC"
@@ -114,6 +115,7 @@ def test_counts_only_distinct_attempts_and_preserves_prefix(bearish, first, seco
     assert [row["code"] for row in result] == [first, second]
     assert analyze(bars[:18])["candidates"] == result[:1]
     assert analyze(bars[:15])["candidates"] == []
+    assert result[-1]["signal_bar_quality"] == signal_bar_quality(bars[17], not bearish)
     assert result[-1]["rearm_open_ms"] == 17 * MINUTE_MS
     assert result[-1]["trigger_price"] == trigger and result[-1]["observed_price"] == observed
     assert result[-1]["available_ms"] == 19 * MINUTE_MS
@@ -347,3 +349,17 @@ def test_channel_replay_reveals_confirmation_only_on_trigger_step(tmp_path: Path
         assert after["channel_patterns"][0]["outcome_available_ms"] == after["clock_ms"]
         live = client.get("/api/v1/market/candles", params=selection | {"include_structure": True}, headers=auth).json()
         assert live["channel_patterns"] == after["channel_patterns"]
+
+
+def test_signal_bar_quality_mirrors_direction_and_handles_zero_range() -> None:
+    bullish = Candle(SYMBOL, 0, "12", "20", "10", "18", "1", MINUTE_MS, True)
+    bearish = Candle(SYMBOL, 0, "18", "20", "10", "12", "1", MINUTE_MS, True)
+    up = signal_bar_quality(bullish, True)
+    down = signal_bar_quality(bearish, False)
+    assert up == {**down, "direction": "up"}
+    assert up == {
+        "rule_version": "signal-bar-v1", "open_ms": 0, "direction": "up",
+        "score": 58, "body": 30, "close_position": 24, "rejection_wick": 4,
+    }
+    assert signal_bar_quality(bullish, False)["body"] == 0
+    assert signal_bar_quality(candle(0, 15, 15), True)["score"] == 0

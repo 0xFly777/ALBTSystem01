@@ -5,7 +5,7 @@ import {
   CandlestickSeries, LineSeries, ColorType, CrosshairMode, LineStyle, createChart, createSeriesMarkers,
   type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
-import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak, DoubleTurn, ChannelPattern } from './api'
+import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak, DoubleTurn, ChannelPattern, SignalBarQuality } from './api'
 import { atLatest, prepareCandles, preserveTimeView } from './candleData'
 import type { IndicatorSetting } from './indicators'
 import { ChartIndicators } from './chartIndicators'
@@ -102,14 +102,25 @@ function syncMarkers() {
       color: high ? '#d05f63' : '#18845c', text: t(high ? 'structure.highShort' : 'structure.lowShort'),
     }]
   })
+  function qualityMarker(quality: SignalBarQuality | undefined, label: string, color: string): SeriesMarker<Time>[] {
+    if (!quality) return []
+    const time = (quality.open_ms / 1000) as UTCTimestamp
+    if (!candleTimes.has(time)) return []
+    return [{
+      time, position: quality.direction === 'up' ? 'belowBar' : 'aboveBar', shape: 'square',
+      color, text: label + ' · ' + quality.score + '/100',
+    }]
+  }
+
   const candidates = (props.candidates ?? []).flatMap<SeriesMarker<Time>>((candidate) => {
     const time = (candidate.open_ms / 1000) as UTCTimestamp
     if (!candleTimes.has(time)) return []
     const bullish = candidate.code.startsWith('H')
-    return [{
-      time, position: bullish ? 'belowBar' : 'aboveBar', shape: 'circle',
-      color: bullish ? '#2563eb' : '#9333a8', text: candidate.code,
-    }]
+    const color = bullish ? '#2563eb' : '#9333a8'
+    return [
+      { time, position: bullish ? 'belowBar' : 'aboveBar', shape: 'circle', color, text: candidate.code },
+      ...qualityMarker(candidate.signal_bar_quality, candidate.code, color),
+    ]
   })
   const breaks = (props.rangeBreaks ?? []).flatMap<SeriesMarker<Time>>((event) => {
     const time = (event.open_ms / 1000) as UTCTimestamp
@@ -119,7 +130,7 @@ function syncMarkers() {
       time, position: event.direction === 'up' ? 'aboveBar' : 'belowBar',
       shape: failed ? 'square' : event.direction === 'up' ? 'arrowUp' : 'arrowDown',
       color: failed ? '#bd641e' : '#396cc4',
-      text: t('structure.breakShort.' + event.kind),
+      text: t('structure.breakShort.' + event.kind) + (event.signal_bar_quality ? ' · ' + event.signal_bar_quality.score + '/100' : ''),
     }]
   })
   const turn = props.doubleTurn
@@ -127,6 +138,7 @@ function syncMarkers() {
   if (turn) {
     const position = turn.kind === 'double_top' ? 'aboveBar' : 'belowBar'
     const color = '#8e49b8'
+    turns.push(...qualityMarker(turn.signal_bar_quality, t('structure.turnShort.' + turn.kind), color))
     const pivots = [
       [turn.first.open_ms, t('structure.turnShort.' + turn.kind) + ' 1'],
       [turn.second.open_ms, t('structure.turnShort.' + turn.kind) + ' 2'],
@@ -146,6 +158,7 @@ function syncMarkers() {
   const channels: SeriesMarker<Time>[] = []
   for (const pattern of props.channelPatterns ?? []) {
     if (!pattern) continue
+    channels.push(...qualityMarker(pattern.signal_bar_quality, t('structure.channelShort.' + pattern.kind), channelColor(pattern)))
     for (const [index, point] of pattern.pivots.entries()) {
       const time = (point.open_ms / 1000) as UTCTimestamp
       if (candleTimes.has(time)) channels.push({
