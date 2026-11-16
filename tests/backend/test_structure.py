@@ -149,3 +149,68 @@ def test_replay_candidate_appears_only_at_trigger_step(tmp_path: Path, monkeypat
         live = client.get("/api/v1/market/candles", headers=auth,
                           params=selection | {"include_structure": True}).json()
         assert live["candidates"] == after["candidates"]
+
+def range_bars() -> list[Candle]:
+    bars = [candle(index) for index in range(14)]
+    bars[2], bars[5], bars[8], bars[11] = (
+        candle(2, high=26), candle(5, low=6), candle(8, high=24), candle(11, low=8),
+    )
+    return bars
+
+
+def close_bar(index: int, close: int, *, closed: bool = True) -> Candle:
+    end = (index + 1) * MINUTE_MS
+    return Candle(SYMBOL, index * MINUTE_MS, "15", str(max(20, close + 1)), str(min(10, close - 1)),
+                  str(close), "1", end, closed)
+
+
+@pytest.mark.parametrize("close,direction,reentry", [(28, "up", 26), (4, "down", 6)])
+def test_range_break_and_failure_use_frozen_bounds(close: int, direction: str, reentry: int) -> None:
+    prefix = range_bars()
+    assert analyze(prefix)["chart_range"] == {"low": "6", "high": "26", "kind": "confirmed_range"}
+    assert analyze(prefix + [candle(14, high=29)])["range_breaks"] == []
+    assert analyze(prefix + [close_bar(14, close, closed=False)])["range_breaks"] == []
+    breakout = analyze(prefix + [close_bar(14, close)])["range_breaks"]
+    assert len(breakout) == 1 and breakout[0]["direction"] == direction
+    assert (breakout[0]["low"], breakout[0]["high"]) == ("6", "26")
+    assert all(row["confirmed_ms"] <= prefix[-1].end_ms for row in breakout[0]["context_swings"])
+
+    events = analyze(prefix + [close_bar(14, close), close_bar(15, close), close_bar(16, reentry)])["range_breaks"]
+    assert events[:1] == breakout
+    assert events[-1]["kind"] == "failed_breakout"
+    assert events[-1]["breakout_open_ms"] == 14 * MINUTE_MS
+    assert events[-1]["bars_since_break"] == 2 and events[-1]["close"] == str(reentry)
+    assert (events[-1]["low"], events[-1]["high"]) == ("6", "26")
+
+
+def test_failure_window_expires_and_gap_prevents_reentry_match() -> None:
+    series = range_bars() + [close_bar(index, 28) for index in range(14, 18)]
+    assert [row["kind"] for row in analyze(series + [close_bar(18, 20)])["range_breaks"]] == ["breakout"]
+    assert [row["kind"] for row in analyze(series[:17] + [close_bar(17, 20)])["range_breaks"]] == [
+        "breakout", "failed_breakout"
+    ]
+    assert analyze(series[:15] + [close_bar(16, 20)])["range_breaks"] == []
+    assert [row["kind"] for row in analyze(series[:15] + [close_bar(15, 4), close_bar(16, 20)])["range_breaks"]] == [
+        "breakout"
+    ]
+
+
+def test_replay_does_not_prefetch_breakout_or_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ALBT_MARKET_DATA", raising=False)
+    app = create_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        app.state.market_repository.upsert(range_bars() + [close_bar(14, 28), close_bar(15, 20)])
+        token = client.get("/api/v1/session").json()["token"]
+        auth = {"Authorization": f"Bearer {token}"}
+        selection = {"instrument": SYMBOL, "interval": "1m"}
+        route = "/api/v1/market/replay"
+        start = client.post(route, headers=auth, json=selection).json()
+        url = f"{route}/{start['id']}"
+        assert start["chart_range"] is None and start["range_breaks"] == []
+        for step, expected in [(14, []), (15, ["breakout"]), (16, ["breakout", "failed_breakout"])]:
+            frame = client.get(url, headers=auth, params={"step": step}).json()
+            assert [row["kind"] for row in frame["range_breaks"]] == expected
+            assert all(row["available_ms"] <= frame["clock_ms"] for row in frame["range_breaks"])
+        chart = client.get("/api/v1/market/candles", headers=auth,
+                           params=selection | {"include_structure": True}).json()
+        assert chart["range_breaks"] == frame["range_breaks"]

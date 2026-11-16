@@ -79,12 +79,36 @@ export interface EntryCandidate {
   context_swings: MarketSwing[]
 }
 
+export interface ChartRange {
+  low: string
+  high: string
+  kind: 'confirmed_range' | 'break_reference'
+}
+
+export interface RangeBreak {
+  kind: 'breakout' | 'failed_breakout'
+  direction: 'up' | 'down'
+  open_ms: number
+  available_ms: number
+  close: string
+  breakout_open_ms: number
+  breakout_close: string
+  previous_close: string
+  low: string
+  high: string
+  bars_since_break: number
+  rule_version: string
+  context_swings: MarketSwing[]
+}
+
 export interface MarketCandles {
   instrument: string
   interval: MarketInterval
   candles: MarketCandle[]
   swings?: MarketSwing[]
   candidates?: EntryCandidate[]
+  range_breaks?: RangeBreak[]
+  chart_range?: ChartRange | null
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 

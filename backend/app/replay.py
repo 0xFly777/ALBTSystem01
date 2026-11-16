@@ -79,6 +79,8 @@ def replay_frame(identifier: str, replay: Replay, step: int) -> dict:
         **candle_payload(replay.instrument, replay.interval, prefix),
         "swings": structure["swings"],
         "candidates": structure["candidates"],
+        "range_breaks": structure["range_breaks"],
+        "chart_range": structure["chart_range"],
         "id": identifier,
         "clock_ms": clock_ms,
         "step": step,

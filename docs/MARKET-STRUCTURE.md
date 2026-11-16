@@ -21,3 +21,11 @@ The `entry-count-v1` rules implement a conservative subset of [Brooks bar counti
 In an uptrend, a lower-high and lower-low bar starts a pullback above the last confirmed swing low. H1 is the first later bar whose high exceeds the previous bar's high. After H1, a lower high rearms the count; the next qualifying break is H2. L1 and L2 mirror the rule in a downtrend. Leaving the trend context, reaching the starting impulse extreme, breaking the protected swing, or a bar that simultaneously makes a trigger break and a new adverse extreme ends the current count. Only the first two attempts are labeled.
 
 The chart marker is placed on the trigger candle. Expand **View evidence** below the relevant pane to see the actual high or low versus the preceding bar, pullback start, rearm time when applicable, the four context swings, and candidate availability. Live panes and detached windows use the structure accompanying their own candle response. Replay computes candidates from the revealed prefix and can label a bar only once its evidence is available. The labels represent research candidates.
+
+## Range breakout candidates
+
+`range-break-v1` uses the bounds confirmed before the trigger candle. A breakout requires the previous close to be within the inclusive bounds and the current close to be strictly outside. A wick alone does not qualify. The direction and boundaries are frozen when the breakout occurs.
+
+The first close back inside those same bounds within the next three closed candles records a failed breakout. A gap or a close beyond the opposite boundary ends tracking. A close exactly on either boundary qualifies for reentry. An unresolved breakout expires after the third subsequent candle.
+
+The chart shows the current confirmed range, the active breakout's frozen bounds, or, when neither remains, the latest event's historical reference bounds. The evidence control lists the exact bounds for each event, the previous and breakout closes, reentry time and close, and the supporting swing confirmations. The replay endpoint computes all of these from the revealed bars.

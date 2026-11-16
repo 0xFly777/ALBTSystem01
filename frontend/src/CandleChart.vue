@@ -2,17 +2,18 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  CandlestickSeries, ColorType, CrosshairMode, createChart, createSeriesMarkers,
-  type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
+  CandlestickSeries, ColorType, CrosshairMode, LineStyle, createChart, createSeriesMarkers,
+  type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
-import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate } from './api'
+import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak } from './api'
 import { atLatest, prepareCandles, preserveTimeView } from './candleData'
 
-const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[] }>()
+const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[]; rangeBreaks?: readonly RangeBreak[]; chartRange?: ChartRange | null }>()
 const { locale, t } = useI18n()
 const surface = ref<HTMLDivElement>()
 let chart: IChartApi | undefined
 let series: ISeriesApi<'Candlestick'> | undefined
+let rangeLines: IPriceLine[] = []
 let markers: ISeriesMarkersPluginApi<Time> | undefined
 let themeObserver: MutationObserver | undefined
 let sizeObserver: ResizeObserver | undefined
@@ -100,7 +101,34 @@ function syncMarkers() {
       color: bullish ? '#2563eb' : '#9333a8', text: candidate.code,
     }]
   })
-  markers?.setMarkers([...swings, ...candidates].sort((left, right) => Number(left.time) - Number(right.time)))
+  const breaks = (props.rangeBreaks ?? []).flatMap<SeriesMarker<Time>>((event) => {
+    const time = (event.open_ms / 1000) as UTCTimestamp
+    if (!candleTimes.has(time)) return []
+    const failed = event.kind === 'failed_breakout'
+    return [{
+      time, position: event.direction === 'up' ? 'aboveBar' : 'belowBar',
+      shape: failed ? 'square' : event.direction === 'up' ? 'arrowUp' : 'arrowDown',
+      color: failed ? '#bd641e' : '#396cc4',
+      text: t('structure.breakShort.' + event.kind),
+    }]
+  })
+  markers?.setMarkers([...swings, ...candidates, ...breaks].sort((left, right) => Number(left.time) - Number(right.time)))
+}
+
+function syncRange() {
+  if (!series) return
+  for (const line of rangeLines) series.removePriceLine(line)
+  rangeLines = []
+  const range = props.chartRange
+  if (!range) return
+  for (const [edge, amount] of [['upper', range.high], ['lower', range.low]] as const) {
+    const price = Number(amount)
+    if (!Number.isFinite(price)) continue
+    rangeLines.push(series.createPriceLine({
+      price, color: '#567ab1', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true,
+      title: t('structure.rangeKinds.' + range.kind) + ' · ' + t('structure.' + edge),
+    }))
+  }
 }
 
 function reset() {
@@ -161,6 +189,7 @@ onMounted(() => {
   sizeObserver.observe(surface.value)
   applyTheme()
   render(prepareCandles(props.candles, props.interval))
+  syncRange()
   themeObserver = new MutationObserver(() => {
     applyTheme()
     render(plotted)
@@ -174,10 +203,12 @@ watch(() => [props.candles, props.interval] as const, ([candles, interval], [, o
   if (interval !== oldInterval) chart?.timeScale().applyOptions({ timeVisible: interval !== '1d' })
   render(prepareCandles(candles, interval), interval !== oldInterval)
 })
-watch(() => [props.swings, props.candidates], syncMarkers)
+watch(() => [props.swings, props.candidates, props.rangeBreaks], syncMarkers)
+watch(() => props.chartRange, syncRange)
 watch(locale, (language) => {
   chart?.applyOptions({ localization: { locale: language } })
   syncMarkers()
+  syncRange()
 })
 
 onUnmounted(() => {

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from .entry_count import EntryCounter
 from .market import Candle, MarketRepository
 from .market_query import InstrumentQuery, Interval
+from .range_break import RangeBreakCounter
 from .security import require_session
 
 router = APIRouter(prefix="/api/v1/structure", dependencies=[Depends(require_session)])
@@ -48,15 +49,20 @@ def analyze(rows: Sequence[Candle]) -> dict:
     candidates: list[dict] = []
     evidence: dict[str, list[dict]] = {"high": [], "low": []}
     counter = EntryCounter()
+    range_breaks: list[dict] = []
+    breakout_counter = RangeBreakCounter()
     available_ms = 0
     for right, current in enumerate(continuous):
         available_ms = max(available_ms, current.end_ms, current.observed_ms)
         context_swings = sorted(evidence["high"] + evidence["low"], key=lambda row: row["open_ms"])
         if right:
-            context, _, _ = classify(context_swings)
+            context, _, prior_bounds = classify(context_swings)
             candidate = counter.advance(continuous[right - 1], current, context, context_swings, available_ms)
             if candidate is not None:
                 candidates.append(candidate)
+            breakout = breakout_counter.advance(continuous[right - 1], current, prior_bounds, context_swings, available_ms)
+            if breakout is not None:
+                range_breaks.append(breakout)
 
         # Confirm new pivots after processing this bar against the prior context.
         if right < WING * 2:
@@ -80,6 +86,15 @@ def analyze(rows: Sequence[Candle]) -> dict:
         evidence[kind] = (evidence[kind] + [swing])[-2:]
 
     state, reason, bounds = classify(swings)
+    chart_range = None
+    if breakout_counter.pending is not None:
+        source = breakout_counter.pending.event
+        chart_range = {"low": source["low"], "high": source["high"], "kind": "break_reference"}
+    elif bounds is not None:
+        chart_range = {**bounds, "kind": "confirmed_range"}
+    elif range_breaks:
+        source = range_breaks[-1]
+        chart_range = {"low": source["low"], "high": source["high"], "kind": "break_reference"}
     return {
         "rule_version": RULE_VERSION,
         "state": state,
@@ -90,6 +105,8 @@ def analyze(rows: Sequence[Candle]) -> dict:
         "bar_count": len(continuous),
         "swings": swings,
         "candidates": candidates,
+        "range_breaks": range_breaks,
+        "chart_range": chart_range,
     }
 
 
