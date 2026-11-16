@@ -6,6 +6,7 @@ import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstru
 import CandleChart from './CandleChart.vue'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
+import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
 import type { ChartSelection } from './chartRoute'
 
 const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean }>()
@@ -17,6 +18,9 @@ const data = shallowRef<MarketCandles>()
 const error = ref(false)
 const busy = ref(false)
 const showSwings = ref(true)
+const selectedTurn = ref<number>()
+const turns = computed(() => data.value?.double_turns ?? [])
+const doubleTurn = computed(() => turns.value.find((row) => row.second.open_ms === selectedTurn.value) ?? turns.value.at(-1))
 const selected = computed(() => props.instruments.find((item) => item.symbol === props.selection.instrument))
 const lastCandle = computed(() => data.value?.candles.at(-1))
 const missing = computed(() => data.value?.gaps.reduce((sum, gap) => sum + gap.missing, 0) ?? 0)
@@ -26,6 +30,7 @@ watch(() => [props.selection.instrument, props.selection.interval] as const, ([i
   const controller = new AbortController()
   let timer: number | undefined
   data.value = undefined
+  selectedTurn.value = undefined
   error.value = false
   busy.value = !!instrument
   onCleanup(() => {
@@ -90,7 +95,7 @@ function instrumentLabel(item: MarketInstrument): string {
       <CandleChart
         v-if="data?.candles.length"
         :key="selection.instrument + ':' + selection.interval"
-        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="data.candidates" :chart-range="data.chart_range" :range-breaks="data.range_breaks"
+        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="data.candidates" :chart-range="data.chart_range" :range-breaks="data.range_breaks" :double-turn="doubleTurn"
       />
       <p v-else class="chart-empty" role="status">
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
@@ -98,6 +103,7 @@ function instrumentLabel(item: MarketInstrument): string {
     </div>
     <EntryEvidence :candidates="data?.candidates" />
     <RangeEvidence :events="data?.range_breaks" :range="data?.chart_range" />
+    <DoubleTurnEvidence v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
     <footer class="chart-footer">
       <span v-if="error && lastCandle" role="status">{{ t('chartPane.cachedError') }}</span>
       <span v-if="selected && !error">{{ t('marketFeed.instrumentState.' + selected.state) }}</span>

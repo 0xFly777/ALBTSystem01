@@ -27,3 +27,8 @@ Windows installation belongs to the release milestone. A later launcher can prep
 Market Terminal puts confirmed swing highs and lows on the selected candle series. Each pane and detached chart has a swing marker toggle. The live chart requests candles and swing evidence in the same response, using the same instrument and interval. Historical replay computes swings from the revealed prefix, so evidence requiring later candles stays hidden until it is available.
 
 Future order, fill, and price-action overlays attach to the matching instrument and chart time range. Trading events also carry execution environment and account scope. Replay uses events available at its current step. Chart overlays are display elements; trading actions use their own authorization and risk checks.
+
+## Planned chart tools and instrument selection
+
+- Add an Indicators menu with locally calculated SMA, EMA, and volume first, followed by Bollinger Bands, RSI, and MACD. Each pane can add, configure, hide, and remove its indicators. Store preferences with the chart layout. Replay calculations must use only candles already revealed at that step.
+- Replace the fixed instrument selector with a searchable directory and favorites. Discover supported spot and perpetual instruments from the configured source metadata. Start collection on demand for selected instruments while keeping concurrency bounded. Show source, network, contract type, and availability separately. Additional asset classes require their own data adapters and data rights.

@@ -56,7 +56,7 @@ def candles(
     payload = candle_payload(instrument, interval, rows)
     if include_structure:
         structure = analyze(rows)
-        payload.update({key: structure[key] for key in ("swings", "candidates", "range_breaks", "chart_range")})
+        payload.update({key: structure[key] for key in ("swings", "candidates", "range_breaks", "chart_range", "double_turns")})
     return payload
 
 

@@ -5,14 +5,15 @@ import {
   CandlestickSeries, ColorType, CrosshairMode, LineStyle, createChart, createSeriesMarkers,
   type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
-import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak } from './api'
+import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak, DoubleTurn } from './api'
 import { atLatest, prepareCandles, preserveTimeView } from './candleData'
 
-const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[]; rangeBreaks?: readonly RangeBreak[]; chartRange?: ChartRange | null }>()
+const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[]; rangeBreaks?: readonly RangeBreak[]; chartRange?: ChartRange | null; doubleTurn?: DoubleTurn }>()
 const { locale, t } = useI18n()
 const surface = ref<HTMLDivElement>()
 let chart: IChartApi | undefined
 let series: ISeriesApi<'Candlestick'> | undefined
+let neckline: IPriceLine | undefined
 let rangeLines: IPriceLine[] = []
 let markers: ISeriesMarkersPluginApi<Time> | undefined
 let themeObserver: MutationObserver | undefined
@@ -112,7 +113,28 @@ function syncMarkers() {
       text: t('structure.breakShort.' + event.kind),
     }]
   })
-  markers?.setMarkers([...swings, ...candidates, ...breaks].sort((left, right) => Number(left.time) - Number(right.time)))
+  const turn = props.doubleTurn
+  const turns: SeriesMarker<Time>[] = []
+  if (turn) {
+    const position = turn.kind === 'double_top' ? 'aboveBar' : 'belowBar'
+    const color = '#8e49b8'
+    const pivots = [
+      [turn.first.open_ms, t('structure.turnShort.' + turn.kind) + ' 1'],
+      [turn.second.open_ms, t('structure.turnShort.' + turn.kind) + ' 2'],
+    ] as const
+    for (const [opened, label] of pivots) {
+      const time = (opened / 1000) as UTCTimestamp
+      if (candleTimes.has(time)) turns.push({ time, position, color, text: label, shape: 'circle' })
+    }
+    if (turn.state === 'confirmed' && turn.outcome_open_ms !== null) {
+      const time = (turn.outcome_open_ms / 1000) as UTCTimestamp
+      if (candleTimes.has(time)) turns.push({
+        time, position: turn.kind === 'double_top' ? 'belowBar' : 'aboveBar',
+        color, text: t('structure.turnState.confirmed'), shape: 'square',
+      })
+    }
+  }
+  markers?.setMarkers([...swings, ...candidates, ...breaks, ...turns].sort((left, right) => Number(left.time) - Number(right.time)))
 }
 
 function syncRange() {
@@ -129,6 +151,18 @@ function syncRange() {
       title: t('structure.rangeKinds.' + range.kind) + ' · ' + t('structure.' + edge),
     }))
   }
+}
+
+function syncNeckline() {
+  if (!series) return
+  if (neckline) series.removePriceLine(neckline)
+  neckline = undefined
+  const price = Number(props.doubleTurn?.neckline.price)
+  if (!Number.isFinite(price)) return
+  neckline = series.createPriceLine({
+    price, color: '#8e49b8', lineWidth: 1, lineStyle: LineStyle.Dashed,
+    axisLabelVisible: true, title: t('structure.neckline'),
+  })
 }
 
 function reset() {
@@ -190,6 +224,7 @@ onMounted(() => {
   applyTheme()
   render(prepareCandles(props.candles, props.interval))
   syncRange()
+  syncNeckline()
   themeObserver = new MutationObserver(() => {
     applyTheme()
     render(plotted)
@@ -205,10 +240,15 @@ watch(() => [props.candles, props.interval] as const, ([candles, interval], [, o
 })
 watch(() => [props.swings, props.candidates, props.rangeBreaks], syncMarkers)
 watch(() => props.chartRange, syncRange)
+watch(() => props.doubleTurn, () => {
+  syncMarkers()
+  syncNeckline()
+})
 watch(locale, (language) => {
   chart?.applyOptions({ localization: { locale: language } })
   syncMarkers()
   syncRange()
+  syncNeckline()
 })
 
 onUnmounted(() => {

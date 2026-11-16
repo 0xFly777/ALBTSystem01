@@ -214,3 +214,59 @@ def test_replay_does_not_prefetch_breakout_or_failure(tmp_path: Path, monkeypatc
         chart = client.get("/api/v1/market/candles", headers=auth,
                            params=selection | {"include_structure": True}).json()
         assert chart["range_breaks"] == frame["range_breaks"]
+
+def double_top_bars(second: int = 25) -> list[Candle]:
+    bars = [candle(index) for index in range(11)]
+    bars[2], bars[5], bars[8] = candle(2, high=25), candle(5, low=7), candle(8, high=second)
+    return bars
+
+
+def test_double_top_requires_confirmed_pivots_and_later_neckline_close() -> None:
+    bars = double_top_bars()
+    assert analyze(bars[:-1])["double_turns"] == []
+    pattern, = analyze(bars)["double_turns"]
+    assert pattern["state"] == "candidate"
+    assert [pattern[key]["open_ms"] for key in ("first", "neckline", "second")] == [
+        index * MINUTE_MS for index in (2, 5, 8)
+    ]
+    assert pattern["neckline"]["price"] == "7"
+    assert pattern["candidate_available_ms"] == 11 * MINUTE_MS
+    assert analyze(bars + [close_bar(11, 7)])["double_turns"] == [pattern]
+    assert analyze(bars + [close_bar(11, 6, closed=False)])["double_turns"] == [pattern]
+    confirmed, = analyze(bars + [close_bar(11, 6)])["double_turns"]
+    assert (confirmed["state"], confirmed["outcome_close"]) == ("confirmed", "6")
+    assert confirmed["outcome_available_ms"] == 12 * MINUTE_MS
+    assert analyze(double_top_bars(26))["double_turns"] == []
+    assert analyze(bars + [close_bar(11, 26)])["double_turns"][0]["state"] == "invalidated"
+    assert analyze(bars + [candle(i) for i in range(11, 31)])["double_turns"][0]["state"] == "expired"
+    assert analyze(bars + [close_bar(12, 6)])["double_turns"] == []
+
+
+def test_double_bottom_mirrors_neckline_and_does_not_backdate_break() -> None:
+    bars = [candle(i, high=30 - int(row.low), low=30 - int(row.high)) for i, row in enumerate(double_top_bars())]
+    pattern, = analyze(bars)["double_turns"]
+    assert (pattern["kind"], pattern["state"], pattern["neckline"]["price"]) == ("double_bottom", "candidate", "23")
+    assert analyze(bars + [close_bar(11, 23)])["double_turns"] == [pattern]
+    assert analyze(bars + [close_bar(11, 24)])["double_turns"][0]["state"] == "confirmed"
+    assert analyze(bars[:-1] + [close_bar(10, 24)])["double_turns"] == []
+
+
+def test_double_turn_replay_does_not_expose_confirmation_before_break(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ALBT_MARKET_DATA", raising=False)
+    app = create_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        app.state.market_repository.upsert(double_top_bars() + [close_bar(11, 6)])
+        token = client.get("/api/v1/session").json()["token"]
+        auth = {"Authorization": f"Bearer {token}"}
+        selection = {"instrument": SYMBOL, "interval": "1m"}
+        start = client.post("/api/v1/market/replay", json=selection, headers=auth).json()
+        assert start["double_turns"] == []
+        url = f"/api/v1/market/replay/{start['id']}"
+        assert client.get(url, params={"step": 10}, headers=auth).json()["double_turns"] == []
+        waiting, = client.get(url, params={"step": 11}, headers=auth).json()["double_turns"]
+        finished = client.get(url, params={"step": 12}, headers=auth).json()
+        assert waiting["state"] == "candidate" and waiting["outcome_available_ms"] is None
+        assert finished["double_turns"][0]["outcome_available_ms"] == finished["clock_ms"]
+        assert finished["double_turns"][0]["state"] == "confirmed"
+        live = client.get("/api/v1/market/candles", params=selection | {"include_structure": True}, headers=auth).json()
+        assert live["double_turns"] == finished["double_turns"]

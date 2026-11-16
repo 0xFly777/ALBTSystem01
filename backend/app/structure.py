@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from .double_turn import DoubleTurnCounter
 from .entry_count import EntryCounter
 from .market import Candle, MarketRepository
 from .market_query import InstrumentQuery, Interval
@@ -51,9 +52,11 @@ def analyze(rows: Sequence[Candle]) -> dict:
     counter = EntryCounter()
     range_breaks: list[dict] = []
     breakout_counter = RangeBreakCounter()
+    double_turn = DoubleTurnCounter()
     available_ms = 0
     for right, current in enumerate(continuous):
         available_ms = max(available_ms, current.end_ms, current.observed_ms)
+        double_turn.observe(right, current, available_ms)
         context_swings = sorted(evidence["high"] + evidence["low"], key=lambda row: row["open_ms"])
         if right:
             context, _, prior_bounds = classify(context_swings)
@@ -83,6 +86,7 @@ def analyze(rows: Sequence[Candle]) -> dict:
             "confirmed_ms": max(window[-1].end_ms, *(row.observed_ms for row in window)),
         }
         swings.append(swing)
+        double_turn.detect(right, swings, current.end_ms - current.open_ms, current, available_ms)
         evidence[kind] = (evidence[kind] + [swing])[-2:]
 
     state, reason, bounds = classify(swings)
@@ -107,6 +111,7 @@ def analyze(rows: Sequence[Candle]) -> dict:
         "candidates": candidates,
         "range_breaks": range_breaks,
         "chart_range": chart_range,
+        "double_turns": double_turn.patterns,
     }
 
 

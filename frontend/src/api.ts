@@ -101,6 +101,21 @@ export interface RangeBreak {
   context_swings: MarketSwing[]
 }
 
+export interface DoubleTurn {
+  kind: 'double_top' | 'double_bottom'
+  state: 'candidate' | 'confirmed' | 'invalidated' | 'expired'
+  rule_version: string
+  first: MarketSwing
+  neckline: MarketSwing
+  second: MarketSwing
+  candidate_open_ms: number
+  candidate_available_ms: number
+  invalidation_price: string
+  outcome_open_ms: number | null
+  outcome_close: string | null
+  outcome_available_ms: number | null
+}
+
 export interface MarketCandles {
   instrument: string
   interval: MarketInterval
@@ -109,6 +124,7 @@ export interface MarketCandles {
   candidates?: EntryCandidate[]
   range_breaks?: RangeBreak[]
   chart_range?: ChartRange | null
+  double_turns?: DoubleTurn[]
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 
