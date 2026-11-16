@@ -2,7 +2,7 @@ import type { CandlestickData, IRange, UTCTimestamp, WhitespaceData } from 'ligh
 import type { MarketCandle, MarketInterval } from './api'
 
 const minute = 60_000
-const intervalMs: Record<MarketInterval, number> = {
+export const intervalMs: Record<MarketInterval, number> = {
   '1m': minute, '5m': 5 * minute, '15m': 15 * minute,
   '1h': 60 * minute, '4h': 240 * minute, '1d': 1440 * minute,
 }

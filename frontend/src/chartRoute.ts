@@ -1,8 +1,10 @@
 import { marketIntervals, type MarketInterval } from './api'
+import { parseIndicators, type IndicatorSetting } from './indicators'
 
 export interface ChartSelection {
   instrument: string
   interval: MarketInterval
+  indicators?: IndicatorSetting[]
 }
 
 export function isMarketInstrumentSymbol(symbol: string): boolean {
@@ -18,12 +20,15 @@ export function readDetachedChart(hash: string): ChartSelection | null {
   const interval = params.get('interval')
   if (!isMarketInstrumentSymbol(instrument)) return null
   if (!marketIntervals.includes(interval as MarketInterval)) return null
-  return { instrument, interval: interval as MarketInterval }
+  const indicators = parseIndicators(params.get('indicators'))
+  return { instrument, interval: interval as MarketInterval, ...(indicators.length ? { indicators } : {}) }
 }
 
 export function detachedChartHash(selection: ChartSelection): string {
-  return '#/market/chart?' + new URLSearchParams({
+  const params = new URLSearchParams({
     instrument: selection.instrument,
     interval: selection.interval,
   })
+  if (selection.indicators?.length) params.set('indicators', JSON.stringify(selection.indicators))
+  return '#/market/chart?' + params
 }

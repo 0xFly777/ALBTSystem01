@@ -3,6 +3,8 @@ import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, marketIntervals, type MarketInstrument, type MarketInterval, type ReplayFrame } from './api'
 import CandleChart from './CandleChart.vue'
+import IndicatorMenu from './IndicatorMenu.vue'
+import { parseIndicators, type IndicatorSetting } from './indicators'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
 import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
@@ -22,6 +24,25 @@ const turns = computed(() => frame.value?.double_turns ?? [])
 const doubleTurn = computed(() => turns.value.find((row) => row.second.open_ms === selectedTurn.value) ?? turns.value.at(-1))
 const failure = ref<'expired' | 'error'>()
 let request: AbortController | undefined
+const indicatorKey = 'albt.replayIndicators.v1'
+
+function loadIndicators() {
+  try {
+    return parseIndicators(window.localStorage.getItem(indicatorKey))
+  } catch {
+    return []
+  }
+}
+
+const indicators = ref(loadIndicators())
+function updateIndicators(value: IndicatorSetting[]) {
+  indicators.value = value
+  try {
+    window.localStorage.setItem(indicatorKey, JSON.stringify(value))
+  } catch {
+    // Replay remains usable in windows with storage disabled.
+  }
+}
 
 watch(() => props.instruments, (items) => {
   if (!instrument.value) instrument.value = items[0]?.symbol ?? ''
@@ -126,8 +147,9 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
     <EntryEvidence :candidates="frame?.candidates" />
     <RangeEvidence :events="frame?.range_breaks" :range="frame?.chart_range" />
     <DoubleTurnEvidence v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
+    <IndicatorMenu :model-value="indicators" @update:model-value="updateIndicators" />
     <div class="replay-chart">
-      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" :swings="showSwings ? frame.swings : undefined" :candidates="frame.candidates" :chart-range="frame.chart_range" :range-breaks="frame.range_breaks" :double-turn="doubleTurn" />
+      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" :swings="showSwings ? frame.swings : undefined" :candidates="frame.candidates" :chart-range="frame.chart_range" :range-breaks="frame.range_breaks" :double-turn="doubleTurn" :indicators="indicators" />
       <p v-else role="status">
         {{ t(busy ? 'chartPane.loading' : frame?.total ? 'replay.ready' : frame ? 'replay.empty' : 'replay.initial') }}
       </p>

@@ -56,6 +56,11 @@ const en = {
   version: 'Application Version',
   healthy: 'Available',
   unavailable: 'Unavailable',
+  indicator: {
+    title: 'Indicators', choose: 'Select indicator', add: 'Add', remove: 'Remove', period: 'Period',
+    periodFor: '{name} period', removeFor: 'Remove {name}',
+    kind: { volume: 'Volume', sma: 'SMA', ema: 'EMA' },
+  },
   structure: structureEn,
   replay: replayEn,
   chartLayout: chartLayoutEn,
@@ -162,6 +167,11 @@ const zh: Messages = {
   version: '应用版本',
   healthy: '可用',
   unavailable: '不可用',
+  indicator: {
+    title: '指标', choose: '选择指标', add: '添加', remove: '移除', period: '周期',
+    periodFor: '{name} 周期', removeFor: '移除 {name}',
+    kind: { volume: '成交量', sma: 'SMA', ema: 'EMA' },
+  },
   structure: structureZh,
   replay: replayZh,
   chartLayout: chartLayoutZh,

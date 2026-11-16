@@ -4,6 +4,7 @@ import { ExternalLink, Minus, Plus, RotateCcw, MapPin } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval } from './api'
 import CandleChart from './CandleChart.vue'
+import IndicatorMenu from './IndicatorMenu.vue'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
 import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
@@ -91,11 +92,12 @@ function instrumentLabel(item: MarketInstrument): string {
         <slot name="actions" />
       </div>
     </div>
+    <IndicatorMenu :model-value="selection.indicators" @update:model-value="emit('change', { ...selection, indicators: $event })" />
     <div class="chart-canvas">
       <CandleChart
         v-if="data?.candles.length"
         :key="selection.instrument + ':' + selection.interval"
-        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="data.candidates" :chart-range="data.chart_range" :range-breaks="data.range_breaks" :double-turn="doubleTurn"
+        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="data.candidates" :chart-range="data.chart_range" :range-breaks="data.range_breaks" :double-turn="doubleTurn" :indicators="selection.indicators"
       />
       <p v-else class="chart-empty" role="status">
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}

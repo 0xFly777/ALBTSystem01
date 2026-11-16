@@ -30,5 +30,11 @@ Future order, fill, and price-action overlays attach to the matching instrument 
 
 ## Planned chart tools and instrument selection
 
-- Add an Indicators menu with locally calculated SMA, EMA, and volume first, followed by Bollinger Bands, RSI, and MACD. Each pane can add, configure, hide, and remove its indicators. Store preferences with the chart layout. Replay calculations must use only candles already revealed at that step.
+- Expand the indicator menu with Bollinger Bands, RSI, and MACD, keeping each chart configuration independent and replay calculations limited to revealed candles.
 - Replace the fixed instrument selector with a searchable directory and favorites. Discover supported spot and perpetual instruments from the configured source metadata. Start collection on demand for selected instruments while keeping concurrency bounded. Show source, network, contract type, and availability separately. Additional asset classes require their own data adapters and data rights.
+
+## Indicators
+
+Open **Indicators** in any chart pane and add Volume, SMA or EMA. Volume displays in a synchronized lower pane. SMA and EMA overlay the price chart with a configurable period from 2 through 200. Use the checkbox to hide an indicator and retain its settings, or Remove to delete the entry.
+
+Each docked chart persists its own list with its layout. A detached window inherits the originating settings on open and retains independent settings on refresh. Replay has its own saved indicator list. It calculates from the revealed candle prefix, including its warmup bars. SMA uses the rolling mean and EMA starts at the first complete SMA. Moving averages restart warmup after a gap. The live chart can include the forming candle, so its latest indicator values can change before close.

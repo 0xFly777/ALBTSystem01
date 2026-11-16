@@ -1,4 +1,5 @@
 import { marketIntervals } from './api'
+import { normalizeIndicators } from './indicators'
 import { isMarketInstrumentSymbol, type ChartSelection } from './chartRoute'
 
 export type PaneCount = 1 | 2 | 4
@@ -28,10 +29,12 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 function selection(value: unknown): ChartSelection {
-  const { instrument, interval } = record(value)
+  const { instrument, interval, indicators } = record(value)
+  const restored = normalizeIndicators(indicators)
   return {
     instrument: typeof instrument === 'string' && isMarketInstrumentSymbol(instrument) ? instrument : '',
     interval: marketIntervals.find((candidate) => candidate === interval) ?? '1m',
+    ...(restored.length ? { indicators: restored } : {}),
   }
 }
 
