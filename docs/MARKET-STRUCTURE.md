@@ -53,3 +53,5 @@ The live chart and replay return `signal_bar_quality` with the scored candle's o
 `signal-bar-v1` divides each measured length by the candle's high–low range. The body in the candidate direction contributes up to 50 points, close proximity to the directional extreme up to 30, and the wick on the opposite side of the body up to 20. Each component rounds to the nearest point with ties rounded up. A zero-range candle scores zero. The score is descriptive and does not change detection or confirmation rules.
 
 Enabled candidate layers show the score beside the scored candle. For double turns, wedges and flags, choosing an instance in the evidence list updates its score marker along with its structure overlay. Expand the evidence card to see the three component scores.
+
+The chart keeps marker symbols in dense areas and displays the labels that fit on each side of the candles, prioritizing scores and then newer labels. Zooming in gives more labels room to appear. The evidence cards retain every score and its breakdown.

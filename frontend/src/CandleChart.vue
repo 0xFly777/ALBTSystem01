@@ -20,6 +20,9 @@ let neckline: IPriceLine | undefined
 const channelLines: ISeriesApi<'Line'>[] = []
 let rangeLines: IPriceLine[] = []
 let markers: ISeriesMarkersPluginApi<Time> | undefined
+let chartMarkers: SeriesMarker<Time>[] = []
+let markerFrame: number | undefined
+let markerText: CanvasRenderingContext2D | null = null
 let themeObserver: MutationObserver | undefined
 let sizeObserver: ResizeObserver | undefined
 let fitWhenShown = false
@@ -174,7 +177,46 @@ function syncMarkers() {
       })
     }
   }
-  markers?.setMarkers([...swings, ...candidates, ...breaks, ...turns, ...channels].sort((left, right) => Number(left.time) - Number(right.time)))
+  chartMarkers = [...swings, ...candidates, ...breaks, ...turns, ...channels]
+    .sort((left, right) => Number(left.time) - Number(right.time))
+  scheduleMarkerLayout()
+}
+
+function scheduleMarkerLayout() {
+  if (markerFrame !== undefined) return
+  markerFrame = requestAnimationFrame(() => {
+    markerFrame = undefined
+    const scale = chart?.timeScale()
+    if (!chart || !scale || !markers || !markerText) return
+
+    const { fontFamily, fontSize } = chart.options().layout
+    markerText.font = fontSize + 'px ' + fontFamily
+    const width = scale.width()
+    const visibleLabels = new Set<SeriesMarker<Time>>()
+    const occupied = new Map<SeriesMarker<Time>['position'], { left: number; right: number }[]>()
+    const latestFirst = [...chartMarkers].reverse()
+    const scored = (marker: SeriesMarker<Time>) => marker.text?.endsWith('/100')
+    const prioritized = [...latestFirst.filter(scored), ...latestFirst.filter((marker) => !scored(marker))]
+
+    for (const marker of prioritized) {
+      if (!marker.text) continue
+      const x = scale.timeToCoordinate(marker.time)
+      if (x === null || x < 0 || x > width) continue
+      const half = markerText.measureText(marker.text).width / 2 + 4
+      const left = x - half
+      const right = x + half
+      if (left < 0 || right > width) continue
+
+      const nearby = occupied.get(marker.position) ?? []
+      if (nearby.some((box) => left < box.right && right > box.left)) continue
+      nearby.push({ left, right })
+      occupied.set(marker.position, nearby)
+      visibleLabels.add(marker)
+    }
+    markers.setMarkers(chartMarkers.map((marker) =>
+      marker.text && !visibleLabels.has(marker) ? { ...marker, text: undefined } : marker,
+    ))
+  })
 }
 
 function channelColor(pattern: ChannelPattern) {
@@ -287,11 +329,14 @@ onMounted(() => {
   series = chart.addSeries(CandlestickSeries)
   indicatorSeries = new ChartIndicators(chart)
   markers = createSeriesMarkers(series, [], { autoScale: false })
+  markerText = document.createElement('canvas').getContext('2d')
+  chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleMarkerLayout)
   sizeObserver = new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect
     // Maximizing another pane hides this one; keep its last measurable chart width.
     if (width < 1 || height < 1) return
     chart?.resize(width, height, true)
+    scheduleMarkerLayout()
     if (fitWhenShown) reset()
   })
   sizeObserver.observe(surface.value)
@@ -339,6 +384,8 @@ watch(locale, (language) => {
 onUnmounted(() => {
   sizeObserver?.disconnect()
   themeObserver?.disconnect()
+  chart?.timeScale().unsubscribeVisibleLogicalRangeChange(scheduleMarkerLayout)
+  if (markerFrame !== undefined) cancelAnimationFrame(markerFrame)
   markers?.detach()
   chart?.remove()
   chart = undefined
