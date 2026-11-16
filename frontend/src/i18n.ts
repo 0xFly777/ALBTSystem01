@@ -1,5 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import type { Language } from './api'
+import { chartLayoutEn, chartLayoutZh } from './chartMessages'
 
 const en = {
   app: 'ALBTSystem',
@@ -53,6 +54,25 @@ const en = {
   version: 'Application Version',
   healthy: 'Available',
   unavailable: 'Unavailable',
+  chartLayout: chartLayoutEn,
+  chartPane: {
+    title: 'Candlestick chart',
+    feed: 'Feed status',
+    back: 'Open chart workspace',
+    instrument: 'Instrument',
+    interval: 'Interval',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    reset: 'Reset chart view',
+    detach: 'Open separate chart window',
+    loading: 'Loading candles…',
+    empty: 'No candles available for this selection.',
+    error: 'Could not load candles.',
+    cachedError: 'Refresh failed. Displaying cached candles.',
+    gap: 'Missing bars: {count}',
+    forming: 'Current bar forming',
+    intervals: { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1d': '1d' },
+  },
   marketFeed: {
     title: 'Hyperliquid Testnet',
     description: 'Public test network market data.',
@@ -63,7 +83,7 @@ const en = {
     state: { disabled: 'Collection is disabled. Start with -MarketData to connect.', starting: 'Synchronizing…', healthy: 'Collection is active.', degraded: 'Market data is delayed or incomplete.', stale: 'Stored market data is stale.' },
     kind: { spot: 'Spot', perpetual: 'Perpetual' },
     transport: { polling: 'REST polling', streaming: 'WebSocket and REST reconciliation' },
-    instrumentState: { starting: 'Synchronizing', healthy: 'Current', degraded: 'Synchronization failed', stale: 'Stale', empty: 'No candles in the downloaded range' },
+    instrumentState: { starting: 'Synchronizing', healthy: 'Current', degraded: 'Synchronization failed', stale: 'Stale', empty: 'No candles in the downloaded range', cached: 'Cached' },
   },
   moduleEmpty: {
     priceAction: 'Abu price action analysis is in development.',
@@ -138,6 +158,25 @@ const zh: Messages = {
   version: '应用版本',
   healthy: '可用',
   unavailable: '不可用',
+  chartLayout: chartLayoutZh,
+  chartPane: {
+    title: 'K 线图',
+    feed: '行情源状态',
+    back: '打开图表工作区',
+    instrument: '品种',
+    interval: '周期',
+    zoomIn: '放大图表',
+    zoomOut: '缩小图表',
+    reset: '重置图表视图',
+    detach: '打开独立图表窗口',
+    loading: '正在读取 K 线…',
+    empty: '该品种和周期暂无 K 线。',
+    error: '读取 K 线失败。',
+    cachedError: '刷新失败，正在显示缓存的 K 线。',
+    gap: '缺失 {count} 根 K 线',
+    forming: '当前 K 线形成中',
+    intervals: { '1m': '1 分', '5m': '5 分', '15m': '15 分', '1h': '1 小时', '4h': '4 小时', '1d': '1 天' },
+  },
   marketFeed: {
     title: 'Hyperliquid 测试网',
     description: '测试网公开行情。',
@@ -148,7 +187,7 @@ const zh: Messages = {
     state: { disabled: '采集已关闭。启动时添加 -MarketData 可连接。', starting: '正在同步…', healthy: '正在采集。', degraded: '行情延迟或不完整。', stale: '已缓存的行情过期。' },
     kind: { spot: '现货', perpetual: '永续' },
     transport: { polling: 'REST 轮询', streaming: 'WebSocket 实时采集与 REST 补采' },
-    instrumentState: { starting: '正在同步', healthy: '数据正常', degraded: '同步失败', stale: '数据过期', empty: '已下载范围内无 K 线' },
+    instrumentState: { starting: '正在同步', healthy: '数据正常', degraded: '同步失败', stale: '数据过期', empty: '已下载范围内无 K 线', cached: '历史缓存' },
   },
   moduleEmpty: {
     priceAction: '阿布价格行为分析正在开发中。',

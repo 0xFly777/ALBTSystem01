@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import { Layers, Menu, Monitor, X } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, type Appearance, type Config, type SystemInfo, type SystemStatus } from './api'
 import { modules, readRoute } from './routes'
 import SettingsPanel from './SettingsPanel.vue'
 import SystemSummary from './SystemSummary.vue'
-import MarketFeed from './MarketFeed.vue'
+import { detachedChartHash, readDetachedChart, type ChartSelection } from './chartRoute'
 
+const MarketTerminal = defineAsyncComponent(() => import('./MarketTerminal.vue'))
 const { t, locale } = useI18n()
 const api = createSystemApi()
 const route = ref(readRoute(window.location.hash))
+const detached = ref(readDetachedChart(window.location.hash))
 const active = computed(() => route.value ?? { module: 'settings', section: 'language' } as const)
 const menuOpen = ref(false)
 const config = ref<Config>()
@@ -36,7 +38,13 @@ watchEffect(() => { document.documentElement.lang = locale.value })
 
 function syncRoute() {
   route.value = readRoute(window.location.hash)
+  detached.value = readDetachedChart(window.location.hash)
   menuOpen.value = false
+}
+
+function changeDetached(selection: ChartSelection) {
+  detached.value = selection
+  window.history.replaceState(null, '', detachedChartHash(selection))
 }
 
 async function refresh() {
@@ -75,7 +83,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="shell">
+  <MarketTerminal v-if="detached" :detached="detached" @selection="changeDetached" />
+  <div v-else class="shell">
     <header class="topbar">
       <div class="brand">
         <button class="menu-toggle" type="button" :aria-label="t('modulesLabel')" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
@@ -116,9 +125,9 @@ onUnmounted(() => {
         :section="active.section" :config="config" :info="info" :status="status"
         :health="health" :loading="loading" :save="save" @refresh="refresh" @preview-theme="theme = $event"
       />
+      <MarketTerminal v-else-if="active.module === 'market'" />
       <section v-else class="panel module-panel">
         <SystemSummary v-if="active.module === 'dashboard'" :status="status" :info="info" :health="health" />
-        <MarketFeed v-else-if="active.module === 'market'" />
         <p v-else>{{ t('moduleEmpty.' + active.module) }}</p>
       </section>
     </main>

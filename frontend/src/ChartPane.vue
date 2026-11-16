@@ -1,0 +1,152 @@
+<script setup lang="ts">
+import { computed, ref, shallowRef, watch } from 'vue'
+import { ExternalLink, Minus, Plus, RotateCcw } from '@lucide/vue'
+import { useI18n } from 'vue-i18n'
+import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval } from './api'
+import CandleChart from './CandleChart.vue'
+import type { ChartSelection } from './chartRoute'
+
+const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean }>()
+const emit = defineEmits<{ change: [ChartSelection]; detach: [] }>()
+const { t, d, n } = useI18n()
+const api = createSystemApi()
+const chart = ref<InstanceType<typeof CandleChart>>()
+const data = shallowRef<MarketCandles>()
+const error = ref(false)
+const busy = ref(false)
+const selected = computed(() => props.instruments.find((item) => item.symbol === props.selection.instrument))
+const lastCandle = computed(() => data.value?.candles.at(-1))
+const missing = computed(() => data.value?.gaps.reduce((sum, gap) => sum + gap.missing, 0) ?? 0)
+const syncTime = computed(() => selected.value?.last_success_ms ?? lastCandle.value?.observed_ms)
+
+watch(() => [props.selection.instrument, props.selection.interval] as const, ([instrument, interval], _, onCleanup) => {
+  const controller = new AbortController()
+  let timer: number | undefined
+  data.value = undefined
+  error.value = false
+  busy.value = !!instrument
+  onCleanup(() => {
+    controller.abort()
+    window.clearTimeout(timer)
+  })
+
+  async function refresh() {
+    try {
+      const result = await api.marketCandles(instrument, interval, controller.signal)
+      if (controller.signal.aborted) return
+      data.value = result
+      error.value = false
+    } catch {
+      if (!controller.signal.aborted) error.value = true
+    } finally {
+      if (!controller.signal.aborted) {
+        busy.value = false
+        timer = window.setTimeout(refresh, 7000)
+      }
+    }
+  }
+
+  if (instrument) void refresh()
+}, { immediate: true })
+
+function changeInstrument(event: Event) {
+  emit('change', { ...props.selection, instrument: (event.target as HTMLSelectElement).value })
+}
+
+function changeInterval(event: Event) {
+  emit('change', { ...props.selection, interval: (event.target as HTMLSelectElement).value as MarketInterval })
+}
+
+function instrumentLabel(item: MarketInstrument): string {
+  const name = item.market === 'spot' ? item.base + '/' + item.quote : item.base
+  return name + ' · ' + t('marketFeed.kind.' + item.market)
+}
+</script>
+
+<template>
+  <article class="chart-pane" :aria-label="t('chartPane.title')">
+    <div class="chart-toolbar">
+      <select :aria-label="t('chartPane.instrument')" :value="selection.instrument" @change="changeInstrument">
+        <option v-if="!selection.instrument" value="" disabled>{{ t('chartPane.instrument') }}</option>
+        <option v-else-if="!selected" :value="selection.instrument">{{ selection.instrument }}</option>
+        <option v-for="item in instruments" :key="item.symbol" :value="item.symbol">{{ instrumentLabel(item) }}</option>
+      </select>
+      <select :aria-label="t('chartPane.interval')" :value="selection.interval" @change="changeInterval">
+        <option v-for="interval in marketIntervals" :key="interval" :value="interval">{{ t('chartPane.intervals.' + interval) }}</option>
+      </select>
+      <div class="chart-actions">
+        <button type="button" :aria-label="t('chartPane.zoomIn')" :title="t('chartPane.zoomIn')" :disabled="!lastCandle" @click="chart?.zoomIn()"><Plus aria-hidden="true" /></button>
+        <button type="button" :aria-label="t('chartPane.zoomOut')" :title="t('chartPane.zoomOut')" :disabled="!lastCandle" @click="chart?.zoomOut()"><Minus aria-hidden="true" /></button>
+        <button type="button" :aria-label="t('chartPane.reset')" :title="t('chartPane.reset')" :disabled="!lastCandle" @click="chart?.reset()"><RotateCcw aria-hidden="true" /></button>
+        <button v-if="!detached" type="button" :aria-label="t('chartPane.detach')" :title="t('chartPane.detach')" :disabled="!selection.instrument" @click="emit('detach')"><ExternalLink aria-hidden="true" /></button>
+        <slot name="actions" />
+      </div>
+    </div>
+    <div class="chart-canvas">
+      <CandleChart
+        v-if="data?.candles.length"
+        :key="selection.instrument + ':' + selection.interval"
+        ref="chart" :candles="data.candles" :interval="selection.interval"
+      />
+      <p v-else class="chart-empty" role="status">
+        {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
+      </p>
+    </div>
+    <footer class="chart-footer">
+      <span v-if="error && lastCandle" role="status">{{ t('chartPane.cachedError') }}</span>
+      <span v-if="selected && !error">{{ t('marketFeed.instrumentState.' + selected.state) }}</span>
+      <span v-if="syncTime" :title="t('marketFeed.lastSync')">
+        {{ d(new Date(syncTime), { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }) }} UTC
+      </span>
+      <span v-if="missing" role="status">{{ t('chartPane.gap', { count: n(missing) }) }}</span>
+      <span v-if="lastCandle && !lastCandle.closed">{{ t('chartPane.forming') }}</span>
+
+    </footer>
+  </article>
+</template>
+
+<style scoped>
+.chart-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.chart-toolbar, .chart-footer, .chart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.chart-toolbar, .chart-footer { padding: 7px 9px; }
+.chart-toolbar { border-bottom: 1px solid var(--border); }
+.chart-footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 0.78rem; gap: 4px 12px; }
+
+.chart-toolbar select { width: auto; min-width: 0; max-width: 100%; min-height: 33px; font-size: 0.88rem; }
+.chart-actions { margin-inline-start: auto; }
+.chart-actions :is(button, a) {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+}
+.chart-actions button:disabled { cursor: default; opacity: 0.48; }
+.chart-actions button:hover:not(:disabled) { background: var(--hover); }
+.chart-actions svg { width: 16px; height: 16px; }
+.chart-canvas { display: flex; position: relative; flex: 1; min-height: 100px; }
+.chart-empty { margin: auto; padding: 12px; text-align: center; color: var(--muted); }
+
+@media (max-width: 480px) {
+  .chart-actions { margin-inline-start: 0; }
+}
+</style>

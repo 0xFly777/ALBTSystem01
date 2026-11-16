@@ -4,7 +4,7 @@
 
 - Added an opt-in Hyperliquid Testnet public market feed with SQLite candle storage, overlapping backfill, and local availability status.
 - Added protected market API reads and gap-aware 1m through 1d candle views.
-- Documented the chart workspace with docked, resizable, and detached charts.
+- Added a Lightweight Charts workspace with live Testnet candles, independent pane selection and scaling, draggable layouts, detached charts, and local layout persistence.
 
 - Added the Vue and FastAPI local application, served on `127.0.0.1:9058`.
 - Added English and Simplified Chinese navigation and SQLite-backed preferences for language, AI response language, and appearance.

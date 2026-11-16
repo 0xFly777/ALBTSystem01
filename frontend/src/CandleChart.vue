@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import {
+  CandlestickSeries, ColorType, CrosshairMode, createChart,
+  type IChartApi, type ISeriesApi,
+} from 'lightweight-charts'
+import type { MarketCandle, MarketInterval } from './api'
+import { atLatest, prepareCandles, preserveTimeView } from './candleData'
+
+const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval }>()
+const { locale, t } = useI18n()
+const surface = ref<HTMLDivElement>()
+let chart: IChartApi | undefined
+let series: ISeriesApi<'Candlestick'> | undefined
+let themeObserver: MutationObserver | undefined
+let sizeObserver: ResizeObserver | undefined
+let fitWhenShown = false
+let plotted: ReturnType<typeof prepareCandles> = { points: [], precision: 2 }
+let formingColor = ''
+const rightGutter = 2
+
+function applyTheme() {
+  if (!surface.value || !chart || !series) return
+  const styles = getComputedStyle(surface.value)
+  const color = (name: string) => styles.getPropertyValue(name).trim()
+  const axis = color('--border')
+  const cursor = color('--control-border')
+  const up = color('--chart-up')
+  const down = color('--chart-down')
+  formingColor = color('--chart-forming')
+  chart.applyOptions({
+    layout: {
+      background: { type: ColorType.Solid, color: color('--surface') },
+      textColor: color('--muted'),
+      fontFamily: styles.fontFamily,
+    },
+    grid: { vertLines: { color: axis }, horzLines: { color: axis } },
+    rightPriceScale: { borderColor: axis },
+    timeScale: { borderColor: axis },
+    crosshair: {
+      vertLine: { color: cursor, labelBackgroundColor: color('--chart-crosshair-label') },
+      horzLine: { color: cursor, labelBackgroundColor: color('--chart-crosshair-label') },
+    },
+  })
+  series.applyOptions({
+    upColor: up, borderUpColor: up, wickUpColor: up,
+    downColor: down, borderDownColor: down, wickDownColor: down,
+  })
+}
+
+function render(next: ReturnType<typeof prepareCandles>, refit = false) {
+  if (!chart || !series) return
+  const scale = chart.timeScale()
+  const current = scale.getVisibleLogicalRange()
+  const previous = plotted.points
+  const hasNewTimes = previous.length !== next.points.length
+    || previous.some((point, index) => point.time !== next.points[index]?.time)
+  if (next.precision !== plotted.precision) {
+    series.applyOptions({
+      priceFormat: { type: 'price', precision: next.precision, minMove: 10 ** -next.precision },
+    })
+  }
+  const latest = next.points.at(-1)
+  const priceLineColor = latest && 'closed' in latest && !latest.closed ? formingColor : ''
+  if (series.options().priceLineColor !== priceLineColor) series.applyOptions({ priceLineColor })
+  series.setData(next.points.map((point) => 'closed' in point && !point.closed
+    ? { ...point, color: 'transparent', borderColor: formingColor, wickColor: formingColor }
+    : point))
+  plotted = next
+
+  if (!previous.length || refit) {
+    reset()
+  } else if (current && hasNewTimes && next.points.length) {
+    const desired = preserveTimeView(current, previous, next.points)
+    const actual = scale.getVisibleLogicalRange()
+    if (actual?.from !== desired.from || actual?.to !== desired.to) scale.setVisibleLogicalRange(desired)
+  }
+}
+
+function reset() {
+  if (!chart) return
+  chart.priceScale('right').setAutoScale(true)
+  const element = surface.value
+  if (!element?.clientWidth || !element.clientHeight) {
+    fitWhenShown = true
+    return
+  }
+  fitWhenShown = false
+
+  const recent = Math.max(12, Math.min(100, Math.floor(element.clientWidth / 6)))
+  const last = plotted.points.length - 1
+  const scale = chart.timeScale()
+  if (last < recent) scale.fitContent()
+  else scale.setVisibleLogicalRange({ from: last - recent + 1, to: last + rightGutter })
+}
+
+function zoom(factor: number) {
+  const scale = chart?.timeScale()
+  const range = scale?.getVisibleLogicalRange()
+  if (!scale || !range) return
+  const width = range.to - range.from
+  const target = Math.min(Math.max(3, width * factor), Math.max(6, plotted.points.length + 3))
+  if ((factor < 1 && target >= width) || (factor > 1 && target <= width)) return
+  if (atLatest(range, plotted.points.length)) {
+    scale.setVisibleLogicalRange({ from: range.to - target, to: range.to })
+  } else {
+    const center = (range.from + range.to) / 2
+    scale.setVisibleLogicalRange({ from: center - target / 2, to: center + target / 2 })
+  }
+}
+
+defineExpose({ reset, zoomIn: () => zoom(0.7), zoomOut: () => zoom(1 / 0.7) })
+
+onMounted(() => {
+  if (!surface.value) return
+  chart = createChart(surface.value, {
+    layout: { attributionLogo: true },
+    localization: { locale: locale.value },
+    crosshair: { mode: CrosshairMode.Normal },
+    rightPriceScale: { scaleMargins: { top: 0.15, bottom: 0.15 } },
+    timeScale: {
+      timeVisible: props.interval !== '1d', secondsVisible: false, rightOffset: rightGutter,
+      minBarSpacing: 0.1, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true,
+    },
+  })
+  series = chart.addSeries(CandlestickSeries)
+  sizeObserver = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
+    // Maximizing another pane hides this one; keep its last measurable chart width.
+    if (width < 1 || height < 1) return
+    chart?.resize(width, height, true)
+    if (fitWhenShown) reset()
+  })
+  sizeObserver.observe(surface.value)
+  applyTheme()
+  render(prepareCandles(props.candles, props.interval))
+  themeObserver = new MutationObserver(() => {
+    applyTheme()
+    render(plotted)
+  })
+  themeObserver.observe(document.documentElement, {
+    attributes: true, attributeFilter: ['data-theme'],
+  })
+})
+
+watch(() => [props.candles, props.interval] as const, ([candles, interval], [, oldInterval]) => {
+  if (interval !== oldInterval) chart?.timeScale().applyOptions({ timeVisible: interval !== '1d' })
+  render(prepareCandles(candles, interval), interval !== oldInterval)
+})
+watch(locale, (language) => chart?.applyOptions({ localization: { locale: language } }))
+
+onUnmounted(() => {
+  sizeObserver?.disconnect()
+  themeObserver?.disconnect()
+  chart?.remove()
+  chart = undefined
+  series = undefined
+})
+</script>
+
+<template>
+  <div ref="surface" class="candle-chart" role="group" :aria-label="t('chartPane.title')"></div>
+</template>
+
+<style scoped>
+.candle-chart {
+  --chart-up: #76d9a6;
+  --chart-down: #f18b8f;
+  --chart-forming: #ffc46b;
+  --chart-crosshair-label: #414b57;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+:global(:root[data-theme="light"] .candle-chart) {
+  --chart-up: #147a52;
+  --chart-down: #b6434b;
+  --chart-forming: #9c600d;
+  --chart-crosshair-label: #4b5c54;
+}
+</style>

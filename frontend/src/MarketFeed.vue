@@ -1,40 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { createSystemApi, type MarketStatus } from './api'
+import type { MarketStatus } from './api'
 
+const props = defineProps<{ status?: MarketStatus; error: boolean }>()
 const { t, d } = useI18n()
-const api = createSystemApi()
-const status = ref<MarketStatus>()
-const error = ref(false)
 const lastSync = computed(() => {
-  const value = Math.max(0, ...(status.value?.instruments.map((row) => row.last_success_ms ?? 0) ?? []))
+  const value = Math.max(0, ...(props.status?.instruments.map((row) => row.last_success_ms ?? 0) ?? []))
   return value > 0 ? new Date(value) : null
-})
-let timer: number | undefined
-let active = false
-
-async function refresh() {
-  try {
-    const result = await api.marketStatus()
-    if (!active) return
-    status.value = result
-    error.value = false
-  } catch {
-    if (!active) return
-    error.value = true
-  } finally {
-    if (active) timer = window.setTimeout(refresh, 15_000)
-  }
-}
-
-onMounted(() => {
-  active = true
-  void refresh()
-})
-onUnmounted(() => {
-  active = false
-  window.clearTimeout(timer)
 })
 </script>
 

@@ -25,19 +25,43 @@ export interface SystemStatus {
   credentials: 'not_configured'
 }
 
+export const marketIntervals = ['1m', '5m', '15m', '1h', '4h', '1d'] as const
+export type MarketInterval = typeof marketIntervals[number]
+
+export interface MarketInstrument {
+  symbol: string
+  market: 'spot' | 'perpetual'
+  state: 'starting' | 'healthy' | 'degraded' | 'stale' | 'empty' | 'cached'
+  base: string
+  quote: string
+  exchange_symbol: string
+  last_success_ms: number | null
+}
+
 export interface MarketStatus {
   state: 'disabled' | 'starting' | 'healthy' | 'degraded' | 'stale'
   transport: string | null
   cached_instruments: string[]
-  instruments: {
-    symbol: string
-    market: 'spot' | 'perpetual'
-    state: 'starting' | 'healthy' | 'degraded' | 'stale' | 'empty'
-    base: string
-    quote: string
-    exchange_symbol: string
-    last_success_ms: number | null
-  }[]
+  instruments: MarketInstrument[]
+}
+
+export interface MarketCandle {
+  open_ms: number
+  end_ms: number
+  open: string
+  high: string
+  low: string
+  close: string
+  volume: string
+  observed_ms: number
+  closed: boolean
+}
+
+export interface MarketCandles {
+  instrument: string
+  interval: MarketInterval
+  candles: MarketCandle[]
+  gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 
 export function createSystemApi(request: typeof fetch = fetch) {
@@ -59,9 +83,10 @@ export function createSystemApi(request: typeof fetch = fetch) {
     return session
   }
 
-  async function authorized<T>(path: string, method = 'GET', body?: object): Promise<T> {
+  async function authorized<T>(path: string, method = 'GET', body?: object, signal?: AbortSignal): Promise<T> {
     const send = async (accessToken: string) => read<T>(path, {
       method,
+      signal,
       headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     })
@@ -76,7 +101,11 @@ export function createSystemApi(request: typeof fetch = fetch) {
   }
 
   return {
-    marketStatus: () => authorized<MarketStatus>('/market/status'),
+    marketStatus: (signal?: AbortSignal) => authorized<MarketStatus>('/market/status', 'GET', undefined, signal),
+    marketCandles: (instrument: string, interval: MarketInterval, signal?: AbortSignal) => {
+      const query = new URLSearchParams({ instrument, interval, limit: '500' })
+      return authorized<MarketCandles>('/market/candles?' + query, 'GET', undefined, signal)
+    },
     health: () => read<{ status: 'ok' }>('/health'),
     config: () => authorized<Config>('/system/config'),
     save: (values: Partial<Config>) => authorized<Config>('/system/config', 'PATCH', values),

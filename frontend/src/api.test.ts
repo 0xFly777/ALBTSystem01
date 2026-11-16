@@ -33,3 +33,14 @@ it('refreshes an expired in-memory session and retries once', async () => {
   expect(await api.status()).toMatchObject({ mode: 'PAPER', live_enabled: false, auto_execution_enabled: false })
   expect(request.mock.calls[3]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer renewed' })
 })
+
+it('requests only the selected candles with a cancellable local session read', async () => {
+  const signal = new AbortController().signal
+  const request = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ token: 'local' }))
+    .mockResolvedValueOnce(Response.json({ candles: [], gaps: [] }))
+
+  await createSystemApi(request).marketCandles('HL:TESTNET:SPOT:UETH-USDC', '15m', signal)
+  expect(request.mock.calls[1]?.[0]).toBe('/api/v1/market/candles?instrument=HL%3ATESTNET%3ASPOT%3AUETH-USDC&interval=15m&limit=500')
+  expect(request.mock.calls[1]?.[1]).toMatchObject({ method: 'GET', signal, headers: { Authorization: 'Bearer local' } })
+})
