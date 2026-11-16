@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added H1/H2 and L1/L2 entries, range breakouts and failures, double turns, wedges and flags with chart evidence and selectable layers.
+- Added signal bar quality markers and candidate context score breakdowns based on market structure, reference bounds and trigger distance. Crowded chart markers keep their symbols and prioritize labels that fit.
+- Added a bilingual Usage Center covering charts, replay, price action, operating notes and local restart.
+- Allowed external top-level links to open the local app shell while preserving cross-site API and iframe restrictions.
+- Expanded the chart workspace with instrument search, per-pane indicators and a responsive navigation shell.
+
 - Added closed-candle market structure with trend and range classification, confirmed swing evidence, and an observation-time cutoff.
 
 - Added closed-candle historical replay with single-bar steps, playback speed, seeking, and server-enforced per-step snapshot visibility.

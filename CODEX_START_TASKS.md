@@ -1,6 +1,8 @@
 # ALBTSystem V1.0.0 — CODEX_START_TASKS.md
 ## 本地 Codex 首次启动指令与全项目任务拆解要求
 
+已有可运行开发环境时，先看[开发交接](docs/DEVELOPMENT-STATUS.md)，按当前验收与下一项任务继续。本文件的初始化流程适用于新电脑或新克隆。
+
 你现在是 ALBTSystem 项目的主代理/技术负责人。请先阅读仓库根目录：
 - `ALBTSystem_MASTER.md`
 - `CODEX_DEVELOPMENT.md`

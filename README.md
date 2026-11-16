@@ -2,6 +2,8 @@
 
 ALBTSystem is a local-first workspace for multi-market trading research. The application provides Hyperliquid Testnet charts, historical replay and price action research.
 
+For current progress, pending verification and the next development task, see the [development handoff](docs/DEVELOPMENT-STATUS.md).
+
 ## Requirements
 
 Use PowerShell 7 on Windows, Git, CPython 3.13.x, Node.js 24.18, and npm 11.16. `scripts/setup.ps1` creates `.venv` when needed, installs the locked backend requirements and frontend npm dependencies, and builds the frontend. It does not install system software.
