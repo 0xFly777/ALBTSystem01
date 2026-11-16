@@ -30,11 +30,10 @@ Future order, fill, and price-action overlays attach to the matching instrument 
 
 ## Chart tools and instrument selection
 
-- Expand the indicator menu with Bollinger Bands, RSI, and MACD, keeping each chart configuration independent and replay calculations limited to revealed candles.
 - Use the instrument selector to search the Hyperliquid Testnet directory by symbol or market type. Star a result to save it to favorites on this browser. Live charts start collection when selected. Replay and structure research read cached data. Additional asset classes require their own data adapters and data rights.
 
 ## Indicators
 
-Open **Indicators** in any chart pane and add Volume, SMA or EMA. Volume displays in a synchronized lower pane. SMA and EMA overlay the price chart with a configurable period from 2 through 200. Use the checkbox to hide an indicator and retain its settings, or Remove to delete the entry.
+Open **Indicators** in any chart pane and add Volume, SMA, EMA, Bollinger Bands, RSI, or MACD. Volume displays in a synchronized lower pane. SMA and EMA overlay the price chart with a configurable period from 2 through 200. Bollinger Bands overlay the price chart and default to 20 periods and 2 population standard deviations. RSI uses Wilder smoothing with a default period of 14 and reference lines at 30 and 70. MACD defaults to 12/26/9 and displays the MACD line, signal line and histogram. RSI and MACD each use a synchronized lower pane. Use the checkbox to hide an indicator and retain its settings, or Remove to delete the entry.
 
-Each docked chart persists its own list with its layout. A detached window inherits the originating settings on open and retains independent settings on refresh. Replay has its own saved indicator list. It calculates from the revealed candle prefix, including its warmup bars. SMA uses the rolling mean and EMA starts at the first complete SMA. Moving averages restart warmup after a gap. The live chart can include the forming candle, so its latest indicator values can change before close.
+Each docked chart persists its own list with its layout. A detached window inherits the originating settings on open and retains independent settings on refresh. Replay has its own saved indicator list. It calculates from the revealed candle prefix, including its warmup bars. SMA uses the rolling mean and EMA starts at the first complete SMA. Bollinger Bands, moving averages, RSI and MACD restart warmup after a gap. The live chart can include the forming candle, so its latest indicator values can change before close.

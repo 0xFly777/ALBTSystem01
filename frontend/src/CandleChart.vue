@@ -2,20 +2,20 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  CandlestickSeries, HistogramSeries, LineSeries, ColorType, CrosshairMode, LineStyle, createChart, createSeriesMarkers,
+  CandlestickSeries, ColorType, CrosshairMode, LineStyle, createChart, createSeriesMarkers,
   type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
 import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak, DoubleTurn } from './api'
 import { atLatest, prepareCandles, preserveTimeView } from './candleData'
-import { movingAverage, type IndicatorSetting } from './indicators'
+import type { IndicatorSetting } from './indicators'
+import { ChartIndicators } from './chartIndicators'
 
 const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[]; rangeBreaks?: readonly RangeBreak[]; chartRange?: ChartRange | null; doubleTurn?: DoubleTurn; indicators?: readonly IndicatorSetting[] }>()
 const { locale, t } = useI18n()
 const surface = ref<HTMLDivElement>()
 let chart: IChartApi | undefined
 let series: ISeriesApi<'Candlestick'> | undefined
-const averages: Partial<Record<'sma' | 'ema', ISeriesApi<'Line'>>> = {}
-let volume: ISeriesApi<'Histogram'> | undefined
+let indicatorSeries: ChartIndicators | undefined
 let neckline: IPriceLine | undefined
 let rangeLines: IPriceLine[] = []
 let markers: ISeriesMarkersPluginApi<Time> | undefined
@@ -87,55 +87,8 @@ function render(next: ReturnType<typeof prepareCandles>, refit = false) {
 }
 
 function syncIndicators() {
-  if (!chart) return
-  const settings = props.indicators ?? []
-  const precision = plotted.precision
-  for (const kind of ['sma', 'ema'] as const) {
-    const setting = settings.find((row) => row.kind === kind && row.visible)
-    if (!setting || !('period' in setting)) {
-      const line = averages[kind]
-      if (line) chart.removeSeries(line)
-      delete averages[kind]
-      continue
-    }
-
-    const line = averages[kind] ??= chart.addSeries(LineSeries, {
-      color: kind === 'sma' ? '#326bcc' : '#ad6a18', lineWidth: 2,
-      crosshairMarkerVisible: false, priceLineVisible: false,
-    })
-    line.applyOptions({
-      title: kind.toUpperCase() + ' ' + setting.period,
-      priceFormat: { type: 'price', precision, minMove: 10 ** -precision },
-    })
-    const values = movingAverage(props.candles, props.interval, setting)
-    line.setData(plotted.points.map(({ time }) => {
-      const value = values.get(time * 1000)
-      return value === undefined ? { time } : { time, value }
-    }))
-  }
-
-  if (settings.some((row) => row.kind === 'volume' && row.visible)) {
-    if (!volume) {
-      volume = chart.addSeries(HistogramSeries, {
-        priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: true,
-      }, 1)
-      const [pricePane, volumePane] = chart.panes()
-      volumePane?.setStretchFactor((pricePane?.getStretchFactor() ?? 1) * 0.24)
-    }
-    const bars = new Map(props.candles.map((row) => [row.open_ms, row]))
-    volume.setData(plotted.points.map(({ time }) => {
-      const row = bars.get(time * 1000)
-      if (!row) return { time }
-      const value = Number(row.volume)
-      if (!Number.isFinite(value) || value < 0) return { time }
-      return { time, value, color: Number(row.close) >= Number(row.open) ? '#27946eaa' : '#c95b65aa' }
-    }))
-  } else if (volume) {
-    chart.removeSeries(volume)
-    volume = undefined
-  }
+  indicatorSeries?.sync(props.candles, props.interval, props.indicators ?? [], plotted.points.map((point) => point.time), plotted.precision)
 }
-
 function syncMarkers() {
   const candleTimes = new Set(plotted.points.filter((point) => 'closed' in point).map((point) => point.time))
   const swings = (props.swings ?? []).flatMap<SeriesMarker<Time>>((swing) => {
@@ -221,7 +174,7 @@ function syncNeckline() {
 
 function reset() {
   if (!chart) return
-  chart.priceScale('right').setAutoScale(true)
+  for (const pane of chart.panes()) pane.priceScale('right').setAutoScale(true)
   const element = surface.value
   if (!element?.clientWidth || !element.clientHeight) {
     fitWhenShown = true
@@ -266,6 +219,7 @@ onMounted(() => {
     },
   })
   series = chart.addSeries(CandlestickSeries)
+  indicatorSeries = new ChartIndicators(chart)
   markers = createSeriesMarkers(series, [], { autoScale: false })
   sizeObserver = new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect
@@ -318,6 +272,7 @@ onUnmounted(() => {
   markers?.detach()
   chart?.remove()
   chart = undefined
+  indicatorSeries = undefined
   series = undefined
 })
 </script>
