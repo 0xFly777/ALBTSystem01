@@ -47,15 +47,11 @@ def collector(tmp_path, monkeypatch):
 
 def test_metadata_uses_real_pair_index_and_token_names():
     instruments = hl.discover_instruments(META, SPOT)
-    assert [(item.symbol, item.exchange_symbol) for item in instruments] == [
-        ("HL:TESTNET:PERP:BTC", "BTC"),
-        ("HL:TESTNET:PERP:ETH", "ETH"),
-        ("HL:TESTNET:PERP:SOL", "SOL"),
-        ("HL:TESTNET:SPOT:BTC-USDC", "@50"),
-        ("HL:TESTNET:SPOT:UETH-USDC", "@1137"),
-        ("HL:TESTNET:SPOT:USOL-USDC", "@1165"),
-    ]
-
+    found = {item.symbol: item.exchange_symbol for item in instruments}
+    assert found["HL:TESTNET:PERP:OTHER"] == "OTHER"
+    assert found["HL:TESTNET:SPOT:UETH-USDC"] == "@1137"
+    assert found["HL:TESTNET:SPOT:BTC-UETH"] == "@1167"
+    assert len(found) == 9
 
 def test_rest_paginates_bounded_history_and_reuses_overlap(collector):
     requests = []
@@ -84,7 +80,13 @@ def test_rest_paginates_bounded_history_and_reuses_overlap(collector):
         async with httpx2.AsyncClient(transport=httpx2.MockTransport(handler)) as client:
             api = hl.HyperliquidInfo(client)
             await collector.poll_once(api)
-            assert len(requests) == 6 * 6
+            assert requests == []
+            assert len(collector.catalog_status()) == 9
+            assert collector.select("chart-one", BTC.symbol) == "selected"
+            assert collector.select("chart-two", BTC.symbol) == "selected"
+            await collector.poll_once(api)
+            assert len(requests) == 6
+            assert {row["coin"] for row in requests} == {"BTC"}
             assert min(req["startTime"] for req in requests) == NOW - 1 - hl.LOOKBACK_MS + hl.INTERVAL_MS
             bars = collector.repository.candles(BTC.symbol, "1m", as_of_ms=NOW)
             assert len(bars) == 6
@@ -92,14 +94,12 @@ def test_rest_paginates_bounded_history_and_reuses_overlap(collector):
             assert not bars[-1].closed
             assert bars[-1].observed_ms == NOW
             await collector.poll_once(api)
-            assert len(requests) == 6 * 7
-            assert all(req["startTime"] == NOW - 1 - hl.OVERLAP_MS for req in requests[-6:])
+            assert len(requests) == 7
+            assert all(req["startTime"] == NOW - 1 - hl.OVERLAP_MS for req in requests[-1:])
 
     asyncio.run(exercise())
     status = collector.status()
     assert status["instruments"][0]["state"] == "healthy"
-    assert status["instruments"][3]["state"] == "empty"
-    assert status["instruments"][3]["error"] is None
 
 
 def test_rest_failure_backs_off_without_losing_healthy_feeds(collector):
@@ -117,6 +117,9 @@ def test_rest_failure_backs_off_without_losing_healthy_feeds(collector):
     calls = []
 
     async def exercise():
+        await collector.poll_once(API())
+        assert collector.select("btc", BTC.symbol) == "selected"
+        assert collector.select("eth", "HL:TESTNET:PERP:ETH") == "selected"
         await collector.poll_once(API())
         assert collector.feeds[0].retry_at_ms == NOW + 60_000
         await collector.poll_once(API())
@@ -205,3 +208,32 @@ def test_delayed_rest_forming_does_not_revert_websocket_update(collector):
 
     asyncio.run(collector._poll_feed(API(), feed))
     assert collector.repository.candles(BTC.symbol, "1m", as_of_ms=NOW + 1)[0].close == "3"
+
+def test_leases_replace_release_and_expire_without_activating_catalog(collector, monkeypatch):
+    collector.catalog = {item.symbol: item for item in hl.discover_instruments(META, SPOT)}
+    assert collector.feeds == ()
+    assert collector.select("a", "HL:TESTNET:PERP:NOPE") == "unknown"
+    assert collector.select("a", BTC.symbol) == "selected"
+    assert collector.select("b", BTC.symbol) == "selected"
+    assert len(collector.feeds) == 1
+    retired = collector.feeds[0]
+    collector.release("b")
+    assert retired.active
+    assert collector.select("a", "HL:TESTNET:PERP:OTHER") == "selected"
+    assert not retired.active and len(collector.feeds) == 1
+    assert collector.feeds[0].instrument.exchange_symbol == "OTHER"
+    monkeypatch.setattr(hl, "MAX_ACTIVE", 1)
+    assert collector.select("c", BTC.symbol) == "limit"
+    now = NOW + hl.LEASE_MS
+    collector.expire(now)
+    assert collector.feeds == ()
+
+
+def test_snapshot_holds_source_symbol_even_for_public_purr_alias():
+    spot = {
+        "tokens": [{"index": 1, "name": "PURR"}, {"index": 0, "name": "USDC"}],
+        "universe": [{"index": 0, "tokens": [1, 0]}],
+    }
+    purr, = hl.discover_instruments({"universe": []}, spot)
+    assert purr.symbol == "HL:TESTNET:SPOT:PURR-USDC"
+    assert purr.exchange_symbol == "PURR/USDC"

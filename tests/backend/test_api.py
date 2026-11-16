@@ -266,3 +266,26 @@ def test_replay_returns_only_frozen_closed_prefix(tmp_path: Path) -> None:
         assert client.get(f"{route}/unknown", headers=auth, params={"step": 1}).status_code == 404
         assert client.post(route, headers=auth, json=selection | {"start_ms": 10, "end_ms": 10}).status_code == 422
         assert client.post(route, headers=auth, json=selection | {"limit": 501}).status_code == 422
+
+def test_market_directory_and_watch_require_local_auth(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.app.hyperliquid import Instrument, MarketCollector
+
+    monkeypatch.delenv("ALBT_MARKET_DATA", raising=False)
+    with client_for(tmp_path) as client:
+        directory = f"{API}/market/instruments"
+        watch = f"{API}/market/watch/chart-one"
+        assert client.get(directory).status_code == 401
+        assert client.put(watch, json={"instrument": "HL:TESTNET:PERP:OTHER"}).status_code == 401
+        auth = authorize(client)
+        assert client.get(directory, headers=auth).json() == {"instruments": [], "state": "disabled"}
+
+        collector = MarketCollector(client.app.state.market_repository)
+        other = Instrument("perpetual", "OTHER", "USDC", "OTHER")
+        collector.catalog = {other.symbol: other}
+        client.app.state.market_collector = collector
+        assert client.get(directory, headers=auth).json()["instruments"][0]["state"] == "available"
+        assert collector.feeds == ()
+        assert client.put(watch, json={"instrument": other.symbol}, headers=auth).json()["state"] == "selected"
+        assert client.get(directory, headers=auth).json()["instruments"][0]["state"] == "starting"
+        assert client.delete(watch, headers=auth).json()["state"] == "released"
+        assert collector.feeds == ()

@@ -56,6 +56,11 @@ const en = {
   version: 'Application Version',
   healthy: 'Available',
   unavailable: 'Unavailable',
+  directory: {
+    select: 'Choose instrument', search: 'Search instruments', favorites: 'Favorites only', more: 'Show more',
+    noResults: 'No matching instruments.', favoriteFor: 'Favorite {symbol}',
+    watch: { disabled: 'Collection disabled', unknown: 'Instrument unavailable from this source', unavailable: 'Directory not ready', limit: 'Active instrument limit reached' },
+  },
   indicator: {
     title: 'Indicators', choose: 'Select indicator', add: 'Add', remove: 'Remove', period: 'Period',
     periodFor: '{name} period', removeFor: 'Remove {name}',
@@ -89,10 +94,10 @@ const en = {
     loading: 'Loading market data status…',
     lastSync: 'Last successful synchronization',
     cached: 'Instruments in local cache: {count}',
-    state: { disabled: 'Collection is disabled. Start with -MarketData to connect.', starting: 'Synchronizing…', healthy: 'Collection is active.', degraded: 'Market data is delayed or incomplete.', stale: 'Stored market data is stale.' },
+    state: { disabled: 'Collection is disabled. Start with -MarketData to connect.', idle: 'Choose a chart instrument to start collection.', starting: 'Synchronizing…', healthy: 'Collection is active.', degraded: 'Market data is delayed or incomplete.', stale: 'Stored market data is stale.' },
     kind: { spot: 'Spot', perpetual: 'Perpetual' },
     transport: { polling: 'REST polling', streaming: 'WebSocket and REST reconciliation' },
-    instrumentState: { starting: 'Synchronizing', healthy: 'Current', degraded: 'Synchronization failed', stale: 'Stale', empty: 'No candles in the downloaded range', cached: 'Cached' },
+    instrumentState: { starting: 'Synchronizing', healthy: 'Current', degraded: 'Synchronization failed', stale: 'Stale', empty: 'No candles in the downloaded range', cached: 'Cached', available: 'Available to select' },
   },
   moduleEmpty: {
     priceAction: 'Abu price action analysis is in development.',
@@ -167,6 +172,11 @@ const zh: Messages = {
   version: '应用版本',
   healthy: '可用',
   unavailable: '不可用',
+  directory: {
+    select: '选择行情品种', search: '搜索品种', favorites: '只看收藏', more: '显示更多',
+    noResults: '没有匹配的品种。', favoriteFor: '收藏 {symbol}',
+    watch: { disabled: '采集已关闭', unknown: '当前数据源未提供该品种', unavailable: '品种目录尚未就绪', limit: '已达到同时采集上限' },
+  },
   indicator: {
     title: '指标', choose: '选择指标', add: '添加', remove: '移除', period: '周期',
     periodFor: '{name} 周期', removeFor: '移除 {name}',
@@ -200,10 +210,10 @@ const zh: Messages = {
     loading: '正在读取行情状态…',
     lastSync: '最近一次同步成功',
     cached: '本地已缓存 {count} 个品种。',
-    state: { disabled: '采集已关闭。启动时添加 -MarketData 可连接。', starting: '正在同步…', healthy: '正在采集。', degraded: '行情延迟或不完整。', stale: '已缓存的行情过期。' },
+    state: { disabled: '采集已关闭。启动时添加 -MarketData 可连接。', idle: '在图表选择品种后开始采集。', starting: '正在同步…', healthy: '正在采集。', degraded: '行情延迟或不完整。', stale: '已缓存的行情过期。' },
     kind: { spot: '现货', perpetual: '永续' },
     transport: { polling: 'REST 轮询', streaming: 'WebSocket 实时采集与 REST 补采' },
-    instrumentState: { starting: '正在同步', healthy: '数据正常', degraded: '同步失败', stale: '数据过期', empty: '已下载范围内无 K 线', cached: '历史缓存' },
+    instrumentState: { starting: '正在同步', healthy: '数据正常', degraded: '同步失败', stale: '数据过期', empty: '已下载范围内无 K 线', cached: '历史缓存', available: '可选' },
   },
   moduleEmpty: {
     priceAction: '阿布价格行为分析正在开发中。',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import InstrumentPicker from './InstrumentPicker.vue'
 import { createSystemApi, marketIntervals, type MarketInstrument, type MarketInterval, type ReplayFrame } from './api'
 import CandleChart from './CandleChart.vue'
 import IndicatorMenu from './IndicatorMenu.vue'
@@ -108,12 +109,7 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
   <section class="replay-panel" :aria-label="t('replay.title')">
     <h2>{{ t('replay.title') }} · {{ t('marketFeed.title') }}</h2>
     <div class="replay-controls">
-      <select v-model="instrument" :aria-label="t('chartPane.instrument')">
-        <option v-if="!instrument" value="" disabled>{{ t('chartPane.instrument') }}</option>
-        <option v-for="item in instruments" :key="item.symbol" :value="item.symbol">
-          {{ item.market === 'spot' ? item.base + '/' + item.quote : item.base }} · {{ t('marketFeed.kind.' + item.market) }}
-        </option>
-      </select>
+      <InstrumentPicker v-model="instrument" :instruments="instruments" />
       <select v-model="interval" :aria-label="t('chartPane.interval')">
         <option v-for="intervalOption in marketIntervals" :key="intervalOption" :value="intervalOption">
           {{ t('chartPane.intervals.' + intervalOption) }}

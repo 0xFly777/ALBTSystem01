@@ -8,7 +8,7 @@ export interface ChartSelection {
 }
 
 export function isMarketInstrumentSymbol(symbol: string): boolean {
-  return /^HL:TESTNET:(?:PERP:[A-Z0-9]{1,24}|SPOT:[A-Z0-9]{1,24}-[A-Z0-9]{1,24})$/.test(symbol)
+  return /^HL:TESTNET:(?:PERP:[A-Za-z0-9_.+]{1,24}|SPOT:[A-Za-z0-9_.+]{1,24}-[A-Za-z0-9_.+]{1,24})$/.test(symbol)
 }
 
 export function readDetachedChart(hash: string): ChartSelection | null {

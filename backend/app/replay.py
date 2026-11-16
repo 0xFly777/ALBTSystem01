@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/v1/market/replay", dependencies=[Depends(require
 
 class ReplayStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    instrument: str = Field(pattern=r"^[a-zA-Z0-9_:@./-]+$", min_length=1, max_length=96)
+    instrument: str = Field(pattern=r"^[a-zA-Z0-9_:@.+/-]+$", min_length=1, max_length=96)
     interval: Interval
     limit: int = Field(default=500, ge=1, le=500)
     start_ms: int | None = Field(default=None, ge=0, le=253402300799999)

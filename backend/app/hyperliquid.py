@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import sqlite3
 import time
 from dataclasses import dataclass, field
@@ -20,9 +21,12 @@ PAGE_MS = 480 * INTERVAL_MS
 OVERLAP_MS = 3 * INTERVAL_MS
 STALE_MS = 4 * INTERVAL_MS
 POLL_SECONDS = 30
-ASSETS = ("BTC", "ETH", "SOL")
-SPOT_BASES = {name for asset in ASSETS for name in (asset, f"U{asset}")}
-
+MAX_ACTIVE = 6
+MAX_CLIENTS = 32
+LEASE_MS = 45_000
+REQUEST_SPACING = 1.65
+CODE = re.compile(r"[A-Za-z0-9_.+]{1,24}")
+PREFERRED = ("BTC", "ETH", "SOL")
 
 def epoch_ms() -> int:
     return time.time_ns() // 1_000_000
@@ -43,18 +47,27 @@ class Instrument:
 
 
 def discover_instruments(meta: dict, spot_meta: dict) -> list[Instrument]:
-    perps = {row["name"] for row in meta["universe"] if not row.get("isDelisted")}
-    result = [Instrument("perpetual", base, "USDC", base) for base in ASSETS if base in perps]
+    result = [
+        Instrument("perpetual", name, "USDC", name)
+        for row in meta["universe"]
+        if isinstance(name := row.get("name"), str) and CODE.fullmatch(name) and not row.get("isDelisted")
+    ]
     tokens = {row["index"]: row["name"] for row in spot_meta["tokens"]}
-    pairs = {}
-    for row in spot_meta["universe"]:
-        base_index, quote_index = row["tokens"]
-        base, quote = tokens[base_index], tokens[quote_index]
-        if base in SPOT_BASES and quote == "USDC":
-            pairs[base] = Instrument("spot", base, quote, f"@{row['index']}")
-    result.extend(pairs[base] for base in sorted(pairs))
-    return result
-
+    pairs: dict[str, Instrument] = {}
+    # Keep an existing pair's stable symbol ID and prefer canonical venue rows.
+    for row in sorted(spot_meta["universe"], key=lambda pair: (not pair.get("isCanonical"), pair["index"])):
+        legs = row.get("tokens", [])
+        if len(legs) != 2:
+            continue
+        base, quote = (tokens.get(index, "") for index in legs)
+        if not all(isinstance(name, str) and CODE.fullmatch(name) for name in (base, quote)):
+            continue
+        index = row["index"]
+        coin = "PURR/USDC" if (base, quote) == ("PURR", "USDC") else f"@{index}"
+        instrument = Instrument("spot", base, quote, coin)
+        pairs.setdefault(instrument.symbol, instrument)
+    result.extend(pairs.values())
+    return sorted(result, key=lambda row: (row.market, row.base not in PREFERRED, row.base, row.quote))
 
 def parse_candle(row: dict, instrument: Instrument, observed_ms: int, *, finalized_as_of: int = 0) -> Candle:
     opened = row["t"]
@@ -82,10 +95,19 @@ def parse_candle(row: dict, instrument: Instrument, observed_ms: int, *, finaliz
 
 
 class HyperliquidInfo:
-    def __init__(self, client: httpx2.AsyncClient) -> None:
+    def __init__(self, client: httpx2.AsyncClient, *, pace: bool = False) -> None:
         self.client = client
+        self.pace = pace
+        self.next_request = 0.0
+        self.request_lock = asyncio.Lock()
 
     async def _info(self, payload: dict):
+        if self.pace:
+            async with self.request_lock:
+                delay = self.next_request - time.monotonic()
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                self.next_request = time.monotonic() + REQUEST_SPACING
         async with asyncio.timeout(12):
             response = await self.client.post(INFO_URL, json=payload, follow_redirects=False)
             response.raise_for_status()
@@ -121,6 +143,7 @@ class Feed:
     error: str | None = None
     retry_at_ms: int = 0
     failures: int = 0
+    active: bool = True
     write_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     stream_updates: dict[int, int] = field(default_factory=dict)
 
@@ -185,6 +208,58 @@ class MarketCollector:
         self.next_discovery_ms = 0
         self.stream_state = "starting"
         self.feeds_ready = asyncio.Event()
+        self.poll_wakeup = asyncio.Event()
+        self.catalog: dict[str, Instrument] = {}
+        self.leases: dict[str, tuple[str, int]] = {}
+
+    def catalog_status(self) -> list[dict]:
+        now = epoch_ms()
+        current = {feed.instrument.symbol: feed.status(now) for feed in self.feeds}
+        return [
+            current.get(symbol) or {
+                "symbol": symbol, "market": item.market, "base": item.base, "quote": item.quote,
+                "exchange_symbol": item.exchange_symbol, "state": "available", "last_success_ms": None,
+            }
+            for symbol, item in self.catalog.items()
+        ]
+
+    def select(self, client: str, symbol: str) -> str:
+        now = epoch_ms()
+        self.expire(now)
+        if symbol not in self.catalog:
+            return "unknown" if self.catalog else "unavailable"
+        accepted = {entry[0] for key, entry in self.leases.items() if key != client}
+        if (client not in self.leases and len(self.leases) >= MAX_CLIENTS) or (
+            symbol not in accepted and len(accepted) >= MAX_ACTIVE
+        ):
+            return "limit"
+        self.leases[client] = (symbol, now + LEASE_MS)
+        self.update_feeds()
+        return "selected"
+
+    def release(self, client: str) -> None:
+        self.leases.pop(client, None)
+        self.update_feeds()
+
+    def expire(self, now: int) -> None:
+        self.leases = {client: entry for client, entry in self.leases.items() if entry[1] > now}
+        self.update_feeds()
+
+    def update_feeds(self) -> None:
+        existing = {feed.instrument: feed for feed in self.feeds}
+        watched = sorted({symbol for symbol, _ in self.leases.values()})
+        active = tuple(existing.get(item) or Feed(item) for symbol in watched if (item := self.catalog.get(symbol)))
+        if active == self.feeds:
+            return
+        for feed in self.feeds:
+            if feed not in active:
+                feed.active = False
+        self.feeds = active
+        if active:
+            self.feeds_ready.set()
+        else:
+            self.feeds_ready.clear()
+        self.poll_wakeup.set()
 
     def status(self, *, enabled: bool = True) -> dict:
         now = epoch_ms()
@@ -196,6 +271,8 @@ class MarketCollector:
             state = "degraded"
         elif "stale" in states:
             state = "stale"
+        elif not instruments and self.catalog:
+            state = "idle"
         elif states == {"healthy"}:
             state = "healthy"
         else:
@@ -214,6 +291,7 @@ class MarketCollector:
     async def poll_once(self, api: HyperliquidInfo) -> None:
         now = epoch_ms()
         self.checked_at_ms = now
+        self.expire(now)
         if now >= self.next_discovery_ms:
             try:
                 discovered = await api.instruments()
@@ -221,13 +299,10 @@ class MarketCollector:
                 self.discovery_error = error_code(error)
                 self.next_discovery_ms = now + 60_000
             else:
-                existing = {feed.instrument: feed for feed in self.feeds}
-                self.feeds = tuple(existing.get(instrument) or Feed(instrument) for instrument in discovered)
-                perps = {row.base for row in discovered if row.market == "perpetual"}
-                spots = {row.base.removeprefix("U") for row in discovered if row.market == "spot"}
-                complete = perps == spots == set(ASSETS)
-                self.discovery_error = None if complete else "missing_instruments"
-                self.next_discovery_ms = now + (900_000 if complete else 60_000)
+                self.catalog = {item.symbol: item for item in discovered}
+                self.discovery_error = None if self.catalog else "missing_instruments"
+                self.next_discovery_ms = now + (900_000 if self.catalog else 60_000)
+                self.update_feeds()
         await asyncio.gather(*(self._poll_feed(api, feed) for feed in self.feeds if now >= feed.retry_at_ms))
         if self.feeds:
             self.feeds_ready.set()
@@ -238,16 +313,18 @@ class MarketCollector:
         try:
             cursor = feed.through_ms
             if cursor is None:
-                cached = await asyncio.to_thread(self.repository.candles, feed.instrument.symbol, "1m", limit=1)
+                cached = await asyncio.to_thread(self.repository.candles, feed.instrument.symbol, "1m", limit=1, include_forming=False)
                 if cached:
                     feed.latest_open_ms = max(feed.latest_open_ms or 0, cached[0].open_ms)
                     cursor = cached[0].open_ms
             start = floor if cursor is None else min(max(floor, cursor - OVERLAP_MS), until)
             start = start // INTERVAL_MS * INTERVAL_MS
-            while start <= until:
+            while start <= until and feed.active:
                 end = min(until, start + PAGE_MS - 1)
                 requested_ms = epoch_ms()
                 candles, observed_ms = await api.candles(feed.instrument, start, end)
+                if not feed.active:
+                    return
                 async with feed.write_lock:
                     candles = [
                         row for row in candles
@@ -270,8 +347,12 @@ class MarketCollector:
 
     async def _poll(self, api: HyperliquidInfo) -> None:
         while True:
+            self.poll_wakeup.clear()
             await self.poll_once(api)
-            await asyncio.sleep(POLL_SECONDS)
+            try:
+                await asyncio.wait_for(self.poll_wakeup.wait(), POLL_SECONDS)
+            except TimeoutError:
+                pass
 
     async def _stream(self) -> None:
         await self.feeds_ready.wait()
@@ -290,9 +371,10 @@ class MarketCollector:
                     delay = min(60, delay * 2)
                 else:
                     delay = 1
+                    await asyncio.sleep(2.5)
             else:
-                self.stream_state = "reconnecting"
-                await asyncio.sleep(POLL_SECONDS)
+                self.stream_state = "idle"
+                await self.feeds_ready.wait()
 
     async def _stream_session(self, feeds: dict[str, Feed]) -> None:
         async with TestnetConnection(STREAM_URL, open_timeout=10, close_timeout=2, max_size=1_048_576) as socket:
@@ -327,7 +409,9 @@ class MarketCollector:
         observed_ms = epoch_ms()
         updates = []
         for row in rows:
-            feed = feeds[row["s"]]
+            feed = feeds.get(row["s"])
+            if feed is None or not feed.active:
+                continue
             updates.append((feed, parse_candle(row, feed.instrument, observed_ms)))
         for feed, candle in updates:
             async with feed.write_lock:
@@ -340,5 +424,5 @@ class MarketCollector:
     async def run(self) -> None:
         async with httpx2.AsyncClient(timeout=8) as client:
             async with asyncio.TaskGroup() as tasks:
-                tasks.create_task(self._poll(HyperliquidInfo(client)))
+                tasks.create_task(self._poll(HyperliquidInfo(client, pace=True)))
                 tasks.create_task(self._stream())

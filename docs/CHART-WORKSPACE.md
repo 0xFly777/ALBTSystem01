@@ -28,10 +28,10 @@ Market Terminal puts confirmed swing highs and lows on the selected candle serie
 
 Future order, fill, and price-action overlays attach to the matching instrument and chart time range. Trading events also carry execution environment and account scope. Replay uses events available at its current step. Chart overlays are display elements; trading actions use their own authorization and risk checks.
 
-## Planned chart tools and instrument selection
+## Chart tools and instrument selection
 
 - Expand the indicator menu with Bollinger Bands, RSI, and MACD, keeping each chart configuration independent and replay calculations limited to revealed candles.
-- Replace the fixed instrument selector with a searchable directory and favorites. Discover supported spot and perpetual instruments from the configured source metadata. Start collection on demand for selected instruments while keeping concurrency bounded. Show source, network, contract type, and availability separately. Additional asset classes require their own data adapters and data rights.
+- Use the instrument selector to search the Hyperliquid Testnet directory by symbol or market type. Star a result to save it to favorites on this browser. Live charts start collection when selected. Replay and structure research read cached data. Additional asset classes require their own data adapters and data rights.
 
 ## Indicators
 

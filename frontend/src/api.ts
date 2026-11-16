@@ -31,15 +31,22 @@ export type MarketInterval = typeof marketIntervals[number]
 export interface MarketInstrument {
   symbol: string
   market: 'spot' | 'perpetual'
-  state: 'starting' | 'healthy' | 'degraded' | 'stale' | 'empty' | 'cached'
+  state: 'starting' | 'healthy' | 'degraded' | 'stale' | 'empty' | 'cached' | 'available'
   base: string
   quote: string
   exchange_symbol: string
   last_success_ms: number | null
 }
 
+export type WatchState = 'selected' | 'disabled' | 'unknown' | 'unavailable' | 'limit'
+
+export interface MarketDirectory {
+  instruments: MarketInstrument[]
+  state: 'disabled' | 'ready' | 'loading'
+}
+
 export interface MarketStatus {
-  state: 'disabled' | 'starting' | 'healthy' | 'degraded' | 'stale'
+  state: 'disabled' | 'idle' | 'starting' | 'healthy' | 'degraded' | 'stale'
   transport: string | null
   cached_instruments: string[]
   instruments: MarketInstrument[]
@@ -191,6 +198,11 @@ export function createSystemApi(request: typeof fetch = fetch) {
       const query = new URLSearchParams({ instrument, interval })
       return authorized<MarketStructure>('/structure?' + query, 'GET', undefined, signal)
     },
+    marketDirectory: (signal?: AbortSignal) => authorized<MarketDirectory>('/market/instruments', 'GET', undefined, signal),
+    watchMarket: (client: string, instrument: string) =>
+      authorized<{ state: WatchState }>('/market/watch/' + encodeURIComponent(client), 'PUT', { instrument }),
+    releaseMarket: (client: string) =>
+      authorized<{ state: 'released' }>('/market/watch/' + encodeURIComponent(client), 'DELETE'),
     marketStatus: (signal?: AbortSignal) => authorized<MarketStatus>('/market/status', 'GET', undefined, signal),
     marketCandles: (instrument: string, interval: MarketInterval, signal?: AbortSignal, includeStructure = false) => {
       const query = new URLSearchParams({ instrument, interval, limit: '500' })

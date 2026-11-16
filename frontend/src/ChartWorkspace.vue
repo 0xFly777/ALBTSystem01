@@ -127,7 +127,7 @@ function resizeByKey(event: KeyboardEvent, split: Split) {
     <div ref="grid" class="chart-grid" :class="[`count-${layout.count}`, { maximized: maximized !== null }]" :style="gridStyle">
       <div v-for="index in mountedPanes" v-show="maximized === null ? index <= layout.count : index === maximized"
         :id="`${workspaceId}-pane-${index}`" :key="index" class="chart-slot" :class="`pane-${index}`">
-        <ChartPane :selection="layout.panes[index - 1]" :instruments="instruments"
+        <ChartPane :selection="layout.panes[index - 1]" :instruments="instruments" :collect="index <= layout.count"
           @change="updateSelection(index - 1, $event)" @detach="detach(layout.panes[index - 1])">
           <template v-if="layout.count > 1" #actions>
             <button type="button"

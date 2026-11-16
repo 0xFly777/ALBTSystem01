@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import InstrumentPicker from './InstrumentPicker.vue'
 import { createSystemApi, marketIntervals, type MarketInterval, type MarketStructure } from './api'
 import { useMarketStatus } from './useMarketStatus'
 
@@ -48,12 +49,7 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
     <h2>{{ t('structure.title') }}</h2>
     <p class="source">{{ t('marketFeed.title') }} · {{ t('structure.closed') }}</p>
     <div class="controls">
-      <select v-model="instrument" :aria-label="t('chartPane.instrument')">
-        <option v-if="!instrument" value="" disabled>{{ t('chartPane.instrument') }}</option>
-        <option v-for="row in instruments" :key="row.symbol" :value="row.symbol">
-          {{ row.market === 'spot' ? row.base + '/' + row.quote : row.base }} · {{ t('marketFeed.kind.' + row.market) }}
-        </option>
-      </select>
+      <InstrumentPicker v-model="instrument" :instruments="instruments" />
       <select v-model="interval" :aria-label="t('chartPane.interval')">
         <option v-for="value in marketIntervals" :key="value" :value="value">{{ t('chartPane.intervals.' + value) }}</option>
       </select>

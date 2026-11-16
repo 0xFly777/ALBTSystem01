@@ -2,15 +2,16 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { ExternalLink, Minus, Plus, RotateCcw, MapPin } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
-import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval } from './api'
+import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval, type WatchState } from './api'
 import CandleChart from './CandleChart.vue'
 import IndicatorMenu from './IndicatorMenu.vue'
+import InstrumentPicker from './InstrumentPicker.vue'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
 import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
 import type { ChartSelection } from './chartRoute'
 
-const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean }>()
+const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean; collect?: boolean }>()
 const emit = defineEmits<{ change: [ChartSelection]; detach: [] }>()
 const { t, d, n } = useI18n()
 const api = createSystemApi()
@@ -18,6 +19,7 @@ const chart = ref<InstanceType<typeof CandleChart>>()
 const data = shallowRef<MarketCandles>()
 const error = ref(false)
 const busy = ref(false)
+const watchState = ref<WatchState>()
 const showSwings = ref(true)
 const selectedTurn = ref<number>()
 const turns = computed(() => data.value?.double_turns ?? [])
@@ -27,7 +29,7 @@ const lastCandle = computed(() => data.value?.candles.at(-1))
 const missing = computed(() => data.value?.gaps.reduce((sum, gap) => sum + gap.missing, 0) ?? 0)
 const syncTime = computed(() => selected.value?.last_success_ms ?? lastCandle.value?.observed_ms)
 
-watch(() => [props.selection.instrument, props.selection.interval] as const, ([instrument, interval], _, onCleanup) => {
+watch([() => props.selection.instrument, () => props.selection.interval], ([instrument, interval], _, onCleanup) => {
   const controller = new AbortController()
   let timer: number | undefined
   data.value = undefined
@@ -58,28 +60,50 @@ watch(() => [props.selection.instrument, props.selection.interval] as const, ([i
   if (instrument) void refresh()
 }, { immediate: true })
 
-function changeInstrument(event: Event) {
-  emit('change', { ...props.selection, instrument: (event.target as HTMLSelectElement).value })
-}
+watch([() => props.selection.instrument, () => props.collect !== false], ([instrument, collect], _, onCleanup) => {
+  watchState.value = undefined
+  if (!instrument || !collect) return
+  const client = crypto.randomUUID()
+  let stopped = false
+  let timer: number | undefined
+  let pending: Promise<void> | undefined
+
+  async function renew() {
+    try {
+      const response = await api.watchMarket(client, instrument)
+      if (!stopped) watchState.value = response.state
+    } catch {
+      if (!stopped) watchState.value = 'unavailable'
+    } finally {
+      if (!stopped) timer = window.setTimeout(refreshLease, watchState.value === 'selected' || watchState.value === 'disabled' ? 15_000 : 3000)
+    }
+  }
+
+  function refreshLease() {
+    pending = renew()
+  }
+
+  onCleanup(() => {
+    stopped = true
+    window.clearTimeout(timer)
+    void pending?.then(() => api.releaseMarket(client)).catch(() => {
+      // Closed browser windows leave a short server-side lease that expires automatically.
+    })
+  })
+  refreshLease()
+}, { immediate: true })
 
 function changeInterval(event: Event) {
   emit('change', { ...props.selection, interval: (event.target as HTMLSelectElement).value as MarketInterval })
 }
 
-function instrumentLabel(item: MarketInstrument): string {
-  const name = item.market === 'spot' ? item.base + '/' + item.quote : item.base
-  return name + ' · ' + t('marketFeed.kind.' + item.market)
-}
 </script>
 
 <template>
   <article class="chart-pane" :aria-label="t('chartPane.title')">
     <div class="chart-toolbar">
-      <select :aria-label="t('chartPane.instrument')" :value="selection.instrument" @change="changeInstrument">
-        <option v-if="!selection.instrument" value="" disabled>{{ t('chartPane.instrument') }}</option>
-        <option v-else-if="!selected" :value="selection.instrument">{{ selection.instrument }}</option>
-        <option v-for="item in instruments" :key="item.symbol" :value="item.symbol">{{ instrumentLabel(item) }}</option>
-      </select>
+      <InstrumentPicker :model-value="selection.instrument" :instruments="instruments"
+        @update:model-value="emit('change', { ...selection, instrument: $event })" />
       <select :aria-label="t('chartPane.interval')" :value="selection.interval" @change="changeInterval">
         <option v-for="interval in marketIntervals" :key="interval" :value="interval">{{ t('chartPane.intervals.' + interval) }}</option>
       </select>
@@ -107,6 +131,7 @@ function instrumentLabel(item: MarketInstrument): string {
     <RangeEvidence :events="data?.range_breaks" :range="data?.chart_range" />
     <DoubleTurnEvidence v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
     <footer class="chart-footer">
+      <span v-if="watchState && watchState !== 'selected'" role="status">{{ t('directory.watch.' + watchState) }}</span>
       <span v-if="error && lastCandle" role="status">{{ t('chartPane.cachedError') }}</span>
       <span v-if="selected && !error">{{ t('marketFeed.instrumentState.' + selected.state) }}</span>
       <span v-if="syncTime" :title="t('marketFeed.lastSync')">
