@@ -9,6 +9,7 @@ import SystemSummary from './SystemSummary.vue'
 import { detachedChartHash, readDetachedChart, type ChartSelection } from './chartRoute'
 
 const MarketTerminal = defineAsyncComponent(() => import('./MarketTerminal.vue'))
+const StructurePanel = defineAsyncComponent(() => import('./StructurePanel.vue'))
 const { t, locale } = useI18n()
 const api = createSystemApi()
 const route = ref(readRoute(window.location.hash))
@@ -126,6 +127,7 @@ onUnmounted(() => {
         :health="health" :loading="loading" :save="save" @refresh="refresh" @preview-theme="theme = $event"
       />
       <MarketTerminal v-else-if="active.module === 'market'" />
+      <StructurePanel v-else-if="active.module === 'priceAction'" />
       <section v-else class="panel module-panel">
         <SystemSummary v-if="active.module === 'dashboard'" :status="status" :info="info" :health="health" />
         <p v-else>{{ t('moduleEmpty.' + active.module) }}</p>

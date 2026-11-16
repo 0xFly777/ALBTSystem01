@@ -7,6 +7,7 @@ from .market import INTERVAL_MS, Candle, MarketRepository
 from .security import require_session
 
 router = APIRouter(prefix="/api/v1/market", dependencies=[Depends(require_session)])
+InstrumentQuery = Annotated[str, Query(min_length=1, max_length=96, pattern=r"^[a-zA-Z0-9_:@./-]+$")]
 Interval = Literal["1m", "5m", "15m", "1h", "4h", "1d"]
 
 
@@ -32,7 +33,7 @@ def market_status(request: Request) -> dict:
 @router.get("/candles")
 def candles(
     request: Request,
-    instrument: Annotated[str, Query(min_length=1, max_length=96, pattern=r"^[a-zA-Z0-9_:@./-]+$")],
+    instrument: InstrumentQuery,
     interval: Interval = "1m",
     start_ms: Annotated[int | None, Query(ge=0, le=253402300799999)] = None,
     end_ms: Annotated[int | None, Query(ge=1, le=253402300799999)] = None,

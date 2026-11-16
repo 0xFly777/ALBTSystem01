@@ -1,3 +1,4 @@
+import { structureEn, structureZh } from './structureMessages'
 import { replayEn, replayZh } from './replayMessages'
 import { createI18n } from 'vue-i18n'
 import type { Language } from './api'
@@ -55,6 +56,7 @@ const en = {
   version: 'Application Version',
   healthy: 'Available',
   unavailable: 'Unavailable',
+  structure: structureEn,
   replay: replayEn,
   chartLayout: chartLayoutEn,
   chartPane: {
@@ -160,6 +162,7 @@ const zh: Messages = {
   version: '应用版本',
   healthy: '可用',
   unavailable: '不可用',
+  structure: structureZh,
   replay: replayZh,
   chartLayout: chartLayoutZh,
   chartPane: {

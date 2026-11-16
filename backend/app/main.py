@@ -23,6 +23,7 @@ from .market import MarketRepository
 from .market_api import router as market_api
 from .replay import ReplayStore, router as replay_api
 from .security import is_local_request, require_session
+from .structure import router as structure_api
 
 LOGGER = logging.getLogger("uvicorn.error")
 API_PREFIX = "/api/v1"
@@ -164,6 +165,7 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
     application.include_router(system_api)
     application.include_router(market_api)
     application.include_router(replay_api)
+    application.include_router(structure_api)
     dist = frontend_dist.resolve()
 
     @application.api_route("/{resource:path}", methods=["GET", "HEAD"], include_in_schema=False)

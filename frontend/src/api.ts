@@ -71,6 +71,17 @@ export interface ReplayFrame extends MarketCandles {
   clock_ms: number | null
 }
 
+export interface MarketStructure {
+  rule_version: string
+  state: 'uptrend' | 'downtrend' | 'range' | 'unclear' | 'insufficient'
+  reason: 'higher_highs_lows' | 'lower_highs_lows' | 'contained_swings' | 'mixed_swings' | 'need_swings'
+  bounds: { low: string; high: string } | null
+  window_start_ms: number | null
+  window_end_ms: number | null
+  bar_count: number
+  swings: { kind: 'high' | 'low'; price: string; open_ms: number; confirmed_ms: number }[]
+}
+
 export function createSystemApi(request: typeof fetch = fetch) {
   let session: Promise<string> | undefined
 
@@ -112,6 +123,10 @@ export function createSystemApi(request: typeof fetch = fetch) {
       authorized<ReplayFrame>('/market/replay', 'POST', selection, signal),
     replayStep: (id: string, step: number, signal?: AbortSignal) =>
       authorized<ReplayFrame>('/market/replay/' + encodeURIComponent(id) + '?step=' + step, 'GET', undefined, signal),
+    structure: (instrument: string, interval: MarketInterval, signal?: AbortSignal) => {
+      const query = new URLSearchParams({ instrument, interval })
+      return authorized<MarketStructure>('/structure?' + query, 'GET', undefined, signal)
+    },
     marketStatus: (signal?: AbortSignal) => authorized<MarketStatus>('/market/status', 'GET', undefined, signal),
     marketCandles: (instrument: string, interval: MarketInterval, signal?: AbortSignal) => {
       const query = new URLSearchParams({ instrument, interval, limit: '500' })

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added closed-candle market structure with trend and range classification, confirmed swing evidence, and an observation-time cutoff.
+
 - Added closed-candle historical replay with single-bar steps, playback speed, seeking, and server-enforced per-step snapshot visibility.
 
 - Added an opt-in Hyperliquid Testnet public market feed with SQLite candle storage, overlapping backfill, and local availability status.
