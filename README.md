@@ -24,6 +24,6 @@ The canonical project decisions are in [ALBTSystem_MASTER.md](ALBTSystem_MASTER.
 
 Runtime data belongs outside the clone. `ALBT_DATA_DIR` may override the platform user-data default; see configuration docs. Never commit `.env`, credentials, databases, logs, backups, or market data. Default trading mode is Paper; Live and automatic execution remain disabled. No real orders are in scope for Phase 0.
 
-## Phase 0 limits
+## Market data and trading
 
-System Settings saves the interface language, AI response language, and appearance to SQLite. Other settings display the current availability or configuration status. Market data, price action analysis, model calls, backtests, simulated order execution, and exchange connections are scheduled for later phases.
+System Settings saves the interface language, AI response language, and appearance to SQLite. Other settings display the current availability or configuration status. For public Hyperliquid Testnet market data, start with `-MarketData`. See [market data operation and APIs](docs/MARKET-DATA.md) and the [chart workspace plan](docs/CHART-WORKSPACE.md). Trading, price action analysis, model calls, and backtests are not active.

@@ -25,6 +25,21 @@ export interface SystemStatus {
   credentials: 'not_configured'
 }
 
+export interface MarketStatus {
+  state: 'disabled' | 'starting' | 'healthy' | 'degraded' | 'stale'
+  transport: string | null
+  cached_instruments: string[]
+  instruments: {
+    symbol: string
+    market: 'spot' | 'perpetual'
+    state: 'starting' | 'healthy' | 'degraded' | 'stale' | 'empty'
+    base: string
+    quote: string
+    exchange_symbol: string
+    last_success_ms: number | null
+  }[]
+}
+
 export function createSystemApi(request: typeof fetch = fetch) {
   let session: Promise<string> | undefined
 
@@ -61,6 +76,7 @@ export function createSystemApi(request: typeof fetch = fetch) {
   }
 
   return {
+    marketStatus: () => authorized<MarketStatus>('/market/status'),
     health: () => read<{ status: 'ok' }>('/health'),
     config: () => authorized<Config>('/system/config'),
     save: (values: Partial<Config>) => authorized<Config>('/system/config', 'PATCH', values),

@@ -1,9 +1,11 @@
+import asyncio
 import json
 import logging
+import os
 import secrets
 import sqlite3
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Literal
 
@@ -16,6 +18,9 @@ from starlette.middleware.base import RequestResponseEndpoint
 
 from .config import APP_NAME, APP_VERSION, FRONTEND_DIST, SafetyStatus, Settings, SettingsPatch, resolve_data_dir, validate_data_dir
 from .database import Database
+from .hyperliquid import MarketCollector
+from .market import MarketRepository
+from .market_api import router as market_api
 from .security import is_local_request, require_session
 
 LOGGER = logging.getLogger("uvicorn.error")
@@ -91,7 +96,18 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
         application.state.database = database
         application.state.session_token = secrets.token_urlsafe(32)
         diagnostic_event(logging.INFO, "app_started", database="ok", migration_version=database.migration_version())
-        yield
+        repository = MarketRepository(database)
+        application.state.market_repository = repository
+        collector = MarketCollector(repository) if os.environ.get("ALBT_MARKET_DATA") == "1" else None
+        application.state.market_collector = collector
+        task = asyncio.create_task(collector.run()) if collector is not None else None
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
 
     application = FastAPI(
         title=APP_NAME,
@@ -128,6 +144,7 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
             401: "session_required",
             404: "not_found",
             405: "method_not_allowed",
+            422: "invalid_request",
             503: "frontend_unavailable",
         }.get(exc.status_code, "request_failed")
         return error_response(exc.status_code, code, exc.headers)
@@ -143,6 +160,7 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
 
     application.include_router(public_api)
     application.include_router(system_api)
+    application.include_router(market_api)
     dist = frontend_dist.resolve()
 
     @application.api_route("/{resource:path}", methods=["GET", "HEAD"], include_in_schema=False)

@@ -3,6 +3,7 @@ from contextlib import closing
 from pathlib import Path
 
 from .config import DATA_FOLDERS, Settings, SettingsPatch
+from .market import MARKET_MIGRATION
 
 MIGRATIONS = (
     (
@@ -17,6 +18,7 @@ MIGRATIONS = (
         )""",
     ),
 )
+MIGRATIONS += (MARKET_MIGRATION,)
 SCHEMA_VERSION = len(MIGRATIONS)
 
 
@@ -91,4 +93,5 @@ class Database:
                 raise sqlite3.DatabaseError("SQLite schema version mismatch")
             connection.execute("SELECT key FROM app_settings LIMIT 1").fetchone()
             connection.execute("SELECT id FROM system_events LIMIT 1").fetchone()
+            connection.execute("SELECT symbol FROM market_candles LIMIT 1").fetchone()
             return current_version

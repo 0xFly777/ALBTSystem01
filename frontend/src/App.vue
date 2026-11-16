@@ -6,6 +6,7 @@ import { createSystemApi, type Appearance, type Config, type SystemInfo, type Sy
 import { modules, readRoute } from './routes'
 import SettingsPanel from './SettingsPanel.vue'
 import SystemSummary from './SystemSummary.vue'
+import MarketFeed from './MarketFeed.vue'
 
 const { t, locale } = useI18n()
 const api = createSystemApi()
@@ -117,6 +118,7 @@ onUnmounted(() => {
       />
       <section v-else class="panel module-panel">
         <SystemSummary v-if="active.module === 'dashboard'" :status="status" :info="info" :health="health" />
+        <MarketFeed v-else-if="active.module === 'market'" />
         <p v-else>{{ t('moduleEmpty.' + active.module) }}</p>
       </section>
     </main>

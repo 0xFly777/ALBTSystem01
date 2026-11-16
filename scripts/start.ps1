@@ -1,3 +1,4 @@
+param([switch]$MarketData)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Split-Path -Parent $PSScriptRoot)
@@ -24,4 +25,10 @@ try {
 }
 
 Write-Host 'ALBTSystem http://127.0.0.1:9058 (Ctrl+C to stop)'
-& ./.venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 9058 --no-proxy-headers
+$previous = $env:ALBT_MARKET_DATA
+try {
+    if ($MarketData) { $env:ALBT_MARKET_DATA = '1' }
+    & ./.venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 9058 --no-proxy-headers
+} finally {
+    $env:ALBT_MARKET_DATA = $previous
+}

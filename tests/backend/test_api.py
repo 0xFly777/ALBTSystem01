@@ -5,7 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.config import DATA_FOLDERS, REPO_ROOT, resolve_data_dir
+from backend.app.database import SCHEMA_VERSION
 from backend.app.main import create_app
+from backend.app.market import Candle
 
 BASE_URL = "http://127.0.0.1:9058"
 API = "/api/v1"
@@ -49,7 +51,7 @@ def test_health_info_status_and_defaults(tmp_path: Path) -> None:
             **SAFETY,
             "status": "ok",
             "database": "ok",
-            "migration_version": 1,
+            "migration_version": SCHEMA_VERSION,
         }
         assert client.get(f"{API}/system/config", headers=auth).json() == {
             **SAFETY,
@@ -123,7 +125,7 @@ def test_patch_persistence_and_migration_idempotence(tmp_path: Path, monkeypatch
     with sqlite3.connect(tmp_path / "database" / "albt.sqlite3") as connection:
         versions = connection.execute("SELECT version FROM migration_history").fetchall()
         events = connection.execute("SELECT event_type FROM system_events ORDER BY id").fetchall()
-        assert versions == [(1,)]
+        assert versions == [(version,) for version in range(1, SCHEMA_VERSION + 1)]
         assert events == [("app_started",), ("settings_updated",), ("settings_updated",), ("app_started",)]
 
 
@@ -181,3 +183,48 @@ def test_data_directory_rejects_paths_inside_repository(monkeypatch: pytest.Monk
     monkeypatch.setenv("ALBT_DATA_DIR", str(repo_path))
     with pytest.raises(ValueError, match="outside the source repository"):
         resolve_data_dir()
+
+
+def test_market_api_reads_local_cache_without_network(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ALBT_MARKET_DATA", raising=False)
+    with client_for(tmp_path) as client:
+        assert client.get(f"{API}/market/status").status_code == 401
+        auth = authorize(client)
+        status = client.get(f"{API}/market/status", headers=auth).json()
+        assert (status["network"], status["state"]) == ("testnet", "disabled")
+
+        symbol = "HL:TESTNET:PERP:BTC"
+        url = f"{API}/market/candles"
+        params = {"instrument": symbol, "interval": "1m"}
+        assert client.get(url, headers=auth, params=params).json()["candles"] == []
+        client.app.state.market_repository.upsert([
+            Candle(symbol, 0, "10.001", "10.002", "10", "10.002", "0.1", 60_000, True),
+            Candle(symbol, 120_000, "10.1", "10.2", "10", "10.1", "0.2", 180_000, True),
+        ])
+        response = client.get(url, headers=auth, params=params)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["source"] == "hyperliquid_testnet"
+        assert payload["candles"][0]["open"] == "10.001"
+        assert payload["gaps"] == [{"start_ms": 60_000, "end_ms": 120_000, "missing": 1}]
+        for invalid in ({"interval": "2m"}, {"limit": 501}, {"start_ms": 10, "end_ms": 10}):
+            assert client.get(url, headers=auth, params=params | invalid).status_code == 422
+
+
+def test_market_migration_preserves_phase_zero_settings(tmp_path: Path) -> None:
+    folder = tmp_path / "database"
+    folder.mkdir()
+    with sqlite3.connect(folder / "albt.sqlite3") as connection:
+        connection.executescript("""
+            CREATE TABLE app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            INSERT INTO app_settings VALUES ('language', 'zh-CN');
+            CREATE TABLE system_events (id INTEGER PRIMARY KEY, event_type TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE migration_history (version INTEGER PRIMARY KEY,
+                applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+            INSERT INTO migration_history (version) VALUES (1);
+        """)
+    with client_for(tmp_path) as client:
+        auth = authorize(client)
+        assert client.get(f"{API}/system/config", headers=auth).json()["language"] == "zh-CN"
+        assert client.get(f"{API}/system/status", headers=auth).json()["migration_version"] == SCHEMA_VERSION

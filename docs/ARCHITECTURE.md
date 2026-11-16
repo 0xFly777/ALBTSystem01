@@ -8,6 +8,6 @@ The repository holds source, templates, and documentation. Mutable runtime data 
 
 ## Safety and status
 
-Paper is the default mode. Live trading and automated execution are disabled. Phase 0 must not connect to Mainnet or submit real orders, and the UI must not invent balances, market data, or execution results. Market data, AI providers, and execution adapters are planned for later phases.
+Paper is the default mode. Live trading and automated execution are disabled. Phase 0 must not connect to Mainnet or submit real orders, and the UI must not invent balances, market data, or execution results. The optional public market collector runs in the app lifespan, stores Testnet candles in SQLite, and reports status under /api/v1/market. AI providers and execution adapters are planned for later phases.
 
 For the authoritative product baseline and directory guidance, see `ALBTSystem_MASTER.md` and `CODEX_DEVELOPMENT.md`.
