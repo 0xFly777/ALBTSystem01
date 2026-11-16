@@ -2,21 +2,22 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  CandlestickSeries, ColorType, CrosshairMode, LineStyle, createChart, createSeriesMarkers,
+  CandlestickSeries, LineSeries, ColorType, CrosshairMode, LineStyle, createChart, createSeriesMarkers,
   type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
-import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak, DoubleTurn } from './api'
+import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate, ChartRange, RangeBreak, DoubleTurn, ChannelPattern } from './api'
 import { atLatest, prepareCandles, preserveTimeView } from './candleData'
 import type { IndicatorSetting } from './indicators'
 import { ChartIndicators } from './chartIndicators'
 
-const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[]; rangeBreaks?: readonly RangeBreak[]; chartRange?: ChartRange | null; doubleTurn?: DoubleTurn; indicators?: readonly IndicatorSetting[] }>()
+const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[]; rangeBreaks?: readonly RangeBreak[]; chartRange?: ChartRange | null; doubleTurn?: DoubleTurn; indicators?: readonly IndicatorSetting[]; channelPatterns?: readonly (ChannelPattern | undefined)[] }>()
 const { locale, t } = useI18n()
 const surface = ref<HTMLDivElement>()
 let chart: IChartApi | undefined
 let series: ISeriesApi<'Candlestick'> | undefined
 let indicatorSeries: ChartIndicators | undefined
 let neckline: IPriceLine | undefined
+const channelLines: ISeriesApi<'Line'>[] = []
 let rangeLines: IPriceLine[] = []
 let markers: ISeriesMarkersPluginApi<Time> | undefined
 let themeObserver: MutationObserver | undefined
@@ -75,6 +76,7 @@ function render(next: ReturnType<typeof prepareCandles>, refit = false) {
     : point))
   plotted = next
   syncIndicators()
+  syncChannels()
   syncMarkers()
 
   if (!previous.length || refit) {
@@ -141,7 +143,58 @@ function syncMarkers() {
       })
     }
   }
-  markers?.setMarkers([...swings, ...candidates, ...breaks, ...turns].sort((left, right) => Number(left.time) - Number(right.time)))
+  const channels: SeriesMarker<Time>[] = []
+  for (const pattern of props.channelPatterns ?? []) {
+    if (!pattern) continue
+    for (const [index, point] of pattern.pivots.entries()) {
+      const time = (point.open_ms / 1000) as UTCTimestamp
+      if (candleTimes.has(time)) channels.push({
+        time, position: point.kind === 'high' ? 'aboveBar' : 'belowBar', shape: 'circle',
+        color: channelColor(pattern), text: t('structure.channelShort.' + pattern.kind) + ' ' + (index + 1),
+      })
+    }
+    if (pattern.state === 'confirmed' && pattern.outcome_open_ms !== null) {
+      const time = (pattern.outcome_open_ms / 1000) as UTCTimestamp
+      if (candleTimes.has(time)) channels.push({
+        time, position: pattern.direction === 'up' ? 'aboveBar' : 'belowBar', shape: 'square',
+        color: channelColor(pattern), text: t('structure.channelShort.' + pattern.kind) + ' · ' + t('structure.turnState.confirmed'),
+      })
+    }
+  }
+  markers?.setMarkers([...swings, ...candidates, ...breaks, ...turns, ...channels].sort((left, right) => Number(left.time) - Number(right.time)))
+}
+
+function channelColor(pattern: ChannelPattern) {
+  return pattern.kind.endsWith('_flag') ? '#17887d' : '#7954ba'
+}
+
+function syncChannels() {
+  if (!chart) return
+  let count = 0
+
+  for (const pattern of props.channelPatterns ?? []) {
+    if (!pattern) continue
+    for (const [first, last] of [pattern.upper, pattern.lower]) {
+      const firstPrice = Number(first.price)
+      const change = (Number(last.price) - firstPrice) / (last.open_ms - first.open_ms)
+      const points = plotted.points.flatMap(({ time }) => {
+        const opened = time * 1000
+        if (opened < first.open_ms || (pattern.outcome_open_ms !== null && opened > pattern.outcome_open_ms)) return []
+        return [{ time, value: firstPrice + change * (opened - first.open_ms) }]
+      })
+      if (points.length < 2) continue
+      const line = channelLines[count] ??= chart.addSeries(LineSeries, {
+        color: channelColor(pattern), lineStyle: LineStyle.Dashed, lineWidth: 2,
+        lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false,
+        autoscaleInfoProvider: () => null,
+      })
+      if (line.options().color !== channelColor(pattern)) line.applyOptions({ color: channelColor(pattern) })
+      line.setData(points)
+      count++
+    }
+  }
+
+  for (const line of channelLines.splice(count)) chart.removeSeries(line)
 }
 
 function syncRange() {
@@ -255,6 +308,10 @@ watch(() => props.indicators, () => {
 })
 watch(() => [props.swings, props.candidates, props.rangeBreaks], syncMarkers)
 watch(() => props.chartRange, syncRange)
+watch(() => props.channelPatterns, () => {
+  syncChannels()
+  syncMarkers()
+})
 watch(() => props.doubleTurn, () => {
   syncMarkers()
   syncNeckline()

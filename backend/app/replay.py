@@ -82,6 +82,7 @@ def replay_frame(identifier: str, replay: Replay, step: int) -> dict:
         "range_breaks": structure["range_breaks"],
         "chart_range": structure["chart_range"],
         "double_turns": structure["double_turns"],
+        "channel_patterns": structure["channel_patterns"],
         "id": identifier,
         "clock_ms": clock_ms,
         "step": step,

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from .channel_patterns import ChannelCounter
 from .double_turn import DoubleTurnCounter
 from .entry_count import EntryCounter
 from .market import Candle, MarketRepository
@@ -53,10 +54,12 @@ def analyze(rows: Sequence[Candle]) -> dict:
     range_breaks: list[dict] = []
     breakout_counter = RangeBreakCounter()
     double_turn = DoubleTurnCounter()
+    channel_patterns = ChannelCounter()
     available_ms = 0
     for right, current in enumerate(continuous):
         available_ms = max(available_ms, current.end_ms, current.observed_ms)
         double_turn.observe(right, current, available_ms)
+        channel_patterns.observe(right, current, available_ms)
         context_swings = sorted(evidence["high"] + evidence["low"], key=lambda row: row["open_ms"])
         if right:
             context, _, prior_bounds = classify(context_swings)
@@ -87,6 +90,7 @@ def analyze(rows: Sequence[Candle]) -> dict:
         }
         swings.append(swing)
         double_turn.detect(right, swings, current.end_ms - current.open_ms, current, available_ms)
+        channel_patterns.detect(right, swings, current, available_ms)
         evidence[kind] = (evidence[kind] + [swing])[-2:]
 
     state, reason, bounds = classify(swings)
@@ -112,6 +116,7 @@ def analyze(rows: Sequence[Candle]) -> dict:
         "range_breaks": range_breaks,
         "chart_range": chart_range,
         "double_turns": double_turn.patterns,
+        "channel_patterns": channel_patterns.patterns,
     }
 
 

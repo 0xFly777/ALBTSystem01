@@ -5,6 +5,10 @@ import InstrumentPicker from './InstrumentPicker.vue'
 import { createSystemApi, marketIntervals, type MarketInstrument, type MarketInterval, type ReplayFrame } from './api'
 import CandleChart from './CandleChart.vue'
 import IndicatorMenu from './IndicatorMenu.vue'
+import CandidateLayerMenu from './CandidateLayerMenu.vue'
+import ChannelEvidence from './ChannelEvidence.vue'
+import { useChannelPatterns } from './useChannelPatterns'
+import { parseDisabledLayers, type CandidateLayer } from './candidateLayers'
 import { parseIndicators, type IndicatorSetting } from './indicators'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
@@ -21,10 +25,29 @@ const busy = ref(false)
 const speed = ref(1)
 const showSwings = ref(true)
 const selectedTurn = ref<number>()
+const disabled = computed(() => disabledLayers.value)
+const { wedges, flags, wedge, flag, selectedWedge, selectedFlag, resetChannelSelection } = useChannelPatterns(() => frame.value)
+const channels = computed(() => [disabled.value.includes('wedges') ? undefined : wedge.value, disabled.value.includes('flags') ? undefined : flag.value])
 const turns = computed(() => frame.value?.double_turns ?? [])
 const doubleTurn = computed(() => turns.value.find((row) => row.second.open_ms === selectedTurn.value) ?? turns.value.at(-1))
 const failure = ref<'expired' | 'error'>()
 let request: AbortController | undefined
+const layerKey = 'albt.replayCandidateLayers.v1'
+const disabledLayers = ref<CandidateLayer[]>([])
+try {
+  disabledLayers.value = parseDisabledLayers(window.localStorage.getItem(layerKey))
+} catch {
+  // Keep the default layers when storage is unavailable.
+}
+
+function updateLayers(value: CandidateLayer[]) {
+  disabledLayers.value = value
+  try {
+    window.localStorage.setItem(layerKey, value.join(','))
+  } catch {
+    // Keep the selection for this session.
+  }
+}
 const indicatorKey = 'albt.replayIndicators.v1'
 
 function loadIndicators() {
@@ -57,6 +80,7 @@ function reset() {
   failure.value = undefined
   frame.value = undefined
   selectedTurn.value = undefined
+  resetChannelSelection()
 }
 
 watch([instrument, interval], reset)
@@ -140,12 +164,15 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
       <span v-if="frame.gaps.length">{{ t('chartPane.gap', { count: frame.gaps.reduce((count, gap) => count + gap.missing, 0) }) }}</span>
     </div>
     <p v-if="failure" role="alert">{{ t('replay.' + failure) }}</p>
-    <EntryEvidence :candidates="frame?.candidates" />
-    <RangeEvidence :events="frame?.range_breaks" :range="frame?.chart_range" />
-    <DoubleTurnEvidence v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
+    <EntryEvidence v-if="!disabled.includes('entries')" :candidates="frame?.candidates" />
+    <RangeEvidence v-if="!disabled.includes('breakouts')" :events="frame?.range_breaks" :range="frame?.chart_range" />
+    <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
+    <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
+    <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" />
     <IndicatorMenu :model-value="indicators" @update:model-value="updateIndicators" />
+    <CandidateLayerMenu :model-value="disabledLayers" @update:model-value="updateLayers" />
     <div class="replay-chart">
-      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" :swings="showSwings ? frame.swings : undefined" :candidates="frame.candidates" :chart-range="frame.chart_range" :range-breaks="frame.range_breaks" :double-turn="doubleTurn" :indicators="indicators" />
+      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" :swings="showSwings ? frame.swings : undefined" :candidates="disabled.includes('entries') ? undefined : frame.candidates" :chart-range="disabled.includes('breakouts') ? undefined : frame.chart_range" :range-breaks="disabled.includes('breakouts') ? undefined : frame.range_breaks" :double-turn="disabled.includes('doubleTurns') ? undefined : doubleTurn" :channel-patterns="channels" :indicators="indicators" />
       <p v-else role="status">
         {{ t(busy ? 'chartPane.loading' : frame?.total ? 'replay.ready' : frame ? 'replay.empty' : 'replay.initial') }}
       </p>

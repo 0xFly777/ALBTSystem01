@@ -1,10 +1,12 @@
 import { marketIntervals, type MarketInterval } from './api'
+import { parseDisabledLayers, type CandidateLayer } from './candidateLayers'
 import { parseIndicators, type IndicatorSetting } from './indicators'
 
 export interface ChartSelection {
   instrument: string
   interval: MarketInterval
   indicators?: IndicatorSetting[]
+  disabledCandidateLayers?: CandidateLayer[]
 }
 
 export function isMarketInstrumentSymbol(symbol: string): boolean {
@@ -21,7 +23,12 @@ export function readDetachedChart(hash: string): ChartSelection | null {
   if (!isMarketInstrumentSymbol(instrument)) return null
   if (!marketIntervals.includes(interval as MarketInterval)) return null
   const indicators = parseIndicators(params.get('indicators'))
-  return { instrument, interval: interval as MarketInterval, ...(indicators.length ? { indicators } : {}) }
+  const disabledCandidateLayers = parseDisabledLayers(params.get('hideCandidates'))
+  return {
+    instrument, interval: interval as MarketInterval,
+    ...(indicators.length ? { indicators } : {}),
+    ...(disabledCandidateLayers.length ? { disabledCandidateLayers } : {}),
+  }
 }
 
 export function detachedChartHash(selection: ChartSelection): string {
@@ -30,5 +37,6 @@ export function detachedChartHash(selection: ChartSelection): string {
     interval: selection.interval,
   })
   if (selection.indicators?.length) params.set('indicators', JSON.stringify(selection.indicators))
+  if (selection.disabledCandidateLayers?.length) params.set('hideCandidates', selection.disabledCandidateLayers.join(','))
   return '#/market/chart?' + params
 }

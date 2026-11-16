@@ -1,4 +1,5 @@
 import { marketIntervals } from './api'
+import { normalizeDisabledLayers } from './candidateLayers'
 import { normalizeIndicators } from './indicators'
 import { isMarketInstrumentSymbol, type ChartSelection } from './chartRoute'
 
@@ -29,12 +30,14 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 function selection(value: unknown): ChartSelection {
-  const { instrument, interval, indicators } = record(value)
+  const { instrument, interval, indicators, disabledCandidateLayers } = record(value)
   const restored = normalizeIndicators(indicators)
+  const disabled = normalizeDisabledLayers(disabledCandidateLayers)
   return {
     instrument: typeof instrument === 'string' && isMarketInstrumentSymbol(instrument) ? instrument : '',
     interval: marketIntervals.find((candidate) => candidate === interval) ?? '1m',
     ...(restored.length ? { indicators: restored } : {}),
+    ...(disabled.length ? { disabledCandidateLayers: disabled } : {}),
   }
 }
 

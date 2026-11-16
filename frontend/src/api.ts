@@ -123,6 +123,22 @@ export interface DoubleTurn {
   outcome_available_ms: number | null
 }
 
+export interface ChannelPattern {
+  kind: 'rising_wedge' | 'falling_wedge' | 'bull_flag' | 'bear_flag'
+  direction: 'up' | 'down'
+  state: 'candidate' | 'confirmed' | 'invalidated' | 'expired'
+  rule_version: string
+  pivots: MarketSwing[]
+  upper: [MarketSwing, MarketSwing]
+  lower: [MarketSwing, MarketSwing]
+  candidate_open_ms: number
+  candidate_available_ms: number
+  outcome_open_ms: number | null
+  outcome_close: string | null
+  outcome_line: string | null
+  outcome_available_ms: number | null
+}
+
 export interface MarketCandles {
   instrument: string
   interval: MarketInterval
@@ -132,6 +148,7 @@ export interface MarketCandles {
   range_breaks?: RangeBreak[]
   chart_range?: ChartRange | null
   double_turns?: DoubleTurn[]
+  channel_patterns?: ChannelPattern[]
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 

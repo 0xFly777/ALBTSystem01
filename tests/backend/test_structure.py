@@ -270,3 +270,80 @@ def test_double_turn_replay_does_not_expose_confirmation_before_break(tmp_path: 
         assert finished["double_turns"][0]["state"] == "confirmed"
         live = client.get("/api/v1/market/candles", params=selection | {"include_structure": True}, headers=auth).json()
         assert live["double_turns"] == finished["double_turns"]
+
+def channel_bar(index: int, high: int, low: int, close: int, *, closed: bool = True) -> Candle:
+    return Candle(SYMBOL, index * MINUTE_MS, str(close), str(high), str(low), str(close), "1",
+                  (index + 1) * MINUTE_MS, closed)
+
+
+def wedge_bars() -> list[Candle]:
+    bars = [channel_bar(index, 27, 24, 25) for index in range(17)]
+    updates = [(2, 29, 24, 26), (5, 27, 10, 20), (8, 32, 24, 26), (11, 27, 22, 25),
+               (14, 34, 24, 26), (16, 33, 24, 33)]
+    for row in updates:
+        bars[row[0]] = channel_bar(*row)
+    return bars
+
+
+def mirror_channel(rows: list[Candle], pivot: int) -> list[Candle]:
+    return [channel_bar(row.open_ms // MINUTE_MS, pivot - int(row.low), pivot - int(row.high),
+                        pivot - int(row.close), closed=row.closed) for row in rows]
+
+
+@pytest.mark.parametrize("mirrored,kind,direction", [(False, "rising_wedge", "down"), (True, "falling_wedge", "up")])
+def test_wedge_uses_confirmed_pivots_and_later_close(mirrored, kind, direction) -> None:
+    bars = wedge_bars() + [channel_bar(17, 35, 28, 30)]
+    if mirrored:
+        bars = mirror_channel(bars, 100)
+    assert analyze(bars[:16])["channel_patterns"] == []
+    candidate, = analyze(bars[:17])["channel_patterns"]
+    assert (candidate["kind"], candidate["direction"], candidate["state"]) == (kind, direction, "candidate")
+    assert candidate["candidate_available_ms"] == 17 * MINUTE_MS
+    assert len(candidate["upper"]) == 2 and len(candidate["lower"]) == 2 and len(candidate["pivots"]) == 5
+    forming = bars[-1]
+    assert analyze(bars[:-1] + [channel_bar(17, int(forming.high), int(forming.low), int(forming.close), closed=False)])["channel_patterns"] == [candidate]
+    finished, = analyze(bars)["channel_patterns"]
+    assert finished["state"] == "confirmed"
+    assert finished["outcome_available_ms"] == 18 * MINUTE_MS
+    assert float(finished["outcome_line"]) == (66 if mirrored else 34)
+    assert analyze(bars[:16] + bars[17:])["channel_patterns"] == []
+
+
+def flag_bars() -> list[Candle]:
+    bars = [channel_bar(index, 84, 83, 83) for index in range(17)]
+    updates = [(2, 100, 83, 90), (5, 84, 80, 82), (8, 85, 83, 84), (11, 84, 82, 83),
+               (14, 88, 83, 84), (16, 87, 84, 86)]
+    for row in updates:
+        bars[row[0]] = channel_bar(*row)
+    return bars
+
+
+@pytest.mark.parametrize("mirrored,kind", [(False, "bear_flag"), (True, "bull_flag")])
+def test_flag_uses_impulse_and_closes_through_the_correct_rail(mirrored, kind) -> None:
+    bars = flag_bars() + [channel_bar(17, 87, 81, 83)]
+    if mirrored:
+        bars = mirror_channel(bars, 180)
+    candidate, = analyze(bars[:-1])["channel_patterns"]
+    assert (candidate["kind"], candidate["state"]) == (kind, "candidate")
+    finished, = analyze(bars)["channel_patterns"]
+    assert finished["state"] == "confirmed"
+    assert finished["outcome_close"] == ("97" if mirrored else "83")
+
+
+def test_channel_replay_reveals_confirmation_only_on_trigger_step(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ALBT_MARKET_DATA", raising=False)
+    app = create_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        app.state.market_repository.upsert(wedge_bars() + [channel_bar(17, 35, 28, 30)])
+        token = client.get("/api/v1/session").json()["token"]
+        auth = {"Authorization": f"Bearer {token}"}
+        selection = {"instrument": SYMBOL, "interval": "1m"}
+        start = client.post("/api/v1/market/replay", json=selection, headers=auth).json()
+        url = f"/api/v1/market/replay/{start['id']}"
+        assert client.get(url, params={"step": 16}, headers=auth).json()["channel_patterns"] == []
+        before = client.get(url, params={"step": 17}, headers=auth).json()
+        after = client.get(url, params={"step": 18}, headers=auth).json()
+        assert before["channel_patterns"][0]["outcome_open_ms"] is None
+        assert after["channel_patterns"][0]["outcome_available_ms"] == after["clock_ms"]
+        live = client.get("/api/v1/market/candles", params=selection | {"include_structure": True}, headers=auth).json()
+        assert live["channel_patterns"] == after["channel_patterns"]

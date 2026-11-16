@@ -5,6 +5,9 @@ import { useI18n } from 'vue-i18n'
 import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval, type WatchState } from './api'
 import CandleChart from './CandleChart.vue'
 import IndicatorMenu from './IndicatorMenu.vue'
+import CandidateLayerMenu from './CandidateLayerMenu.vue'
+import ChannelEvidence from './ChannelEvidence.vue'
+import { useChannelPatterns } from './useChannelPatterns'
 import InstrumentPicker from './InstrumentPicker.vue'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
@@ -22,6 +25,9 @@ const busy = ref(false)
 const watchState = ref<WatchState>()
 const showSwings = ref(true)
 const selectedTurn = ref<number>()
+const disabled = computed(() => props.selection.disabledCandidateLayers ?? [])
+const { wedges, flags, wedge, flag, selectedWedge, selectedFlag, resetChannelSelection } = useChannelPatterns(() => data.value)
+const channels = computed(() => [disabled.value.includes('wedges') ? undefined : wedge.value, disabled.value.includes('flags') ? undefined : flag.value])
 const turns = computed(() => data.value?.double_turns ?? [])
 const doubleTurn = computed(() => turns.value.find((row) => row.second.open_ms === selectedTurn.value) ?? turns.value.at(-1))
 const selected = computed(() => props.instruments.find((item) => item.symbol === props.selection.instrument))
@@ -34,6 +40,7 @@ watch([() => props.selection.instrument, () => props.selection.interval], ([inst
   let timer: number | undefined
   data.value = undefined
   selectedTurn.value = undefined
+  resetChannelSelection()
   error.value = false
   busy.value = !!instrument
   onCleanup(() => {
@@ -117,19 +124,22 @@ function changeInterval(event: Event) {
       </div>
     </div>
     <IndicatorMenu :model-value="selection.indicators" @update:model-value="emit('change', { ...selection, indicators: $event })" />
+    <CandidateLayerMenu :model-value="selection.disabledCandidateLayers" @update:model-value="emit('change', { ...selection, disabledCandidateLayers: $event })" />
     <div class="chart-canvas">
       <CandleChart
         v-if="data?.candles.length"
         :key="selection.instrument + ':' + selection.interval"
-        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="data.candidates" :chart-range="data.chart_range" :range-breaks="data.range_breaks" :double-turn="doubleTurn" :indicators="selection.indicators"
+        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="disabled.includes('entries') ? undefined : data.candidates" :chart-range="disabled.includes('breakouts') ? undefined : data.chart_range" :range-breaks="disabled.includes('breakouts') ? undefined : data.range_breaks" :double-turn="disabled.includes('doubleTurns') ? undefined : doubleTurn" :channel-patterns="channels" :indicators="selection.indicators"
       />
       <p v-else class="chart-empty" role="status">
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
       </p>
     </div>
-    <EntryEvidence :candidates="data?.candidates" />
-    <RangeEvidence :events="data?.range_breaks" :range="data?.chart_range" />
-    <DoubleTurnEvidence v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
+    <EntryEvidence v-if="!disabled.includes('entries')" :candidates="data?.candidates" />
+    <RangeEvidence v-if="!disabled.includes('breakouts')" :events="data?.range_breaks" :range="data?.chart_range" />
+    <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
+    <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
+    <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" />
     <footer class="chart-footer">
       <span v-if="watchState && watchState !== 'selected'" role="status">{{ t('directory.watch.' + watchState) }}</span>
       <span v-if="error && lastCandle" role="status">{{ t('chartPane.cachedError') }}</span>

@@ -13,3 +13,14 @@ describe('detached chart route', () => {
     expect(readDetachedChart('#/market/chart?instrument=HL:TESTNET:PERP:BTC&interval=2h')).toBeNull()
   })
 })
+
+it('round-trips pane-specific hidden candidate layers including all layers disabled', () => {
+  const selection = {
+    instrument: 'HL:TESTNET:PERP:BTC', interval: '1m',
+    disabledCandidateLayers: ['entries', 'breakouts', 'doubleTurns', 'wedges', 'flags'],
+  } as const
+  const options = { ...selection, disabledCandidateLayers: [...selection.disabledCandidateLayers] }
+  expect(readDetachedChart(detachedChartHash(options))).toEqual(options)
+  const hash = detachedChartHash(options) + ',wedges,unknown'
+  expect(readDetachedChart(hash)).toEqual(options)
+})
