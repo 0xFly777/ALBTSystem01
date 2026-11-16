@@ -71,6 +71,22 @@ export interface MarketSwing {
   confirmed_ms: number
 }
 
+export interface CandidateContextScore {
+  rule_version: string
+  state: string
+  expected_state: string
+  score: number
+  state_points: number
+  position_points: number
+  distance_points: number
+  low: string
+  high: string
+  close: string
+  trigger_price: string
+  distance: string
+  position_percent: string
+}
+
 export interface SignalBarQuality {
   rule_version: string
   open_ms: number
@@ -83,6 +99,7 @@ export interface SignalBarQuality {
 
 export interface EntryCandidate {
   signal_bar_quality?: SignalBarQuality
+  context_score?: CandidateContextScore
   code: 'H1' | 'H2' | 'L1' | 'L2'
   status: 'candidate'
   rule_version: string
@@ -105,6 +122,7 @@ export interface ChartRange {
 
 export interface RangeBreak {
   signal_bar_quality?: SignalBarQuality
+  context_score?: CandidateContextScore
   kind: 'breakout' | 'failed_breakout'
   direction: 'up' | 'down'
   open_ms: number
@@ -122,6 +140,7 @@ export interface RangeBreak {
 
 export interface DoubleTurn {
   signal_bar_quality?: SignalBarQuality
+  context_score?: CandidateContextScore
   kind: 'double_top' | 'double_bottom'
   state: 'candidate' | 'confirmed' | 'invalidated' | 'expired'
   rule_version: string
@@ -138,6 +157,7 @@ export interface DoubleTurn {
 
 export interface ChannelPattern {
   signal_bar_quality?: SignalBarQuality
+  context_score?: CandidateContextScore
   kind: 'rising_wedge' | 'falling_wedge' | 'bull_flag' | 'bear_flag'
   direction: 'up' | 'down'
   state: 'candidate' | 'confirmed' | 'invalidated' | 'expired'

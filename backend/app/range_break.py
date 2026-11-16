@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from .candidate_context import candidate_context_score
 from .market import Candle
 from .signal_bar import signal_bar_quality
 
@@ -21,7 +22,7 @@ class RangeBreakCounter:
         self.pending: PendingBreak | None = None
 
     def advance(self, previous: Candle, current: Candle, bounds: dict | None,
-                swings: list[dict], available_ms: int) -> dict | None:
+                swings: list[dict], available_ms: int, context: str) -> dict | None:
         close = Decimal(current.close)
         if self.pending is not None:
             pending = self.pending
@@ -33,6 +34,10 @@ class RangeBreakCounter:
                     **original, "kind": "failed_breakout", "open_ms": current.open_ms,
                     "close": current.close, "available_ms": available_ms,
                     "signal_bar_quality": signal_bar_quality(current, original["direction"] == "down"),
+                    "context_score": candidate_context_score(
+                        context, "range", original["direction"] == "down", current.close,
+                        low=low, high=high, trigger=high if original["direction"] == "up" else low,
+                    ),
                     "bars_since_break": FAILURE_BARS + 1 - pending.bars_left,
                 }
             pending.bars_left -= 1
@@ -56,6 +61,10 @@ class RangeBreakCounter:
             "available_ms": available_ms,
             "close": current.close,
             "signal_bar_quality": signal_bar_quality(current, close > high),
+            "context_score": candidate_context_score(
+                context, "range", close > high, current.close,
+                low=low, high=high, trigger=high if close > high else low,
+            ),
             "breakout_open_ms": current.open_ms,
             "breakout_close": current.close,
             "previous_close": previous.close,

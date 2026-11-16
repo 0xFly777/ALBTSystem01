@@ -1,5 +1,9 @@
 export const structureEn = {
   overlay: 'Show confirmed swing markers', overlayCount: '{count} confirmed swings', highShort: 'H', lowShort: 'L',
+  contextScore: 'Candidate context score', contextFit: 'Market structure fit',
+  contextStates: 'Observed {state} · Expected {expected}', contextPosition: 'Position in structure',
+  contextPositionDetails: 'Close {close} · Bounds {low}–{high} · Position {percent}%',
+  contextDistance: 'Distance to trigger', contextDistanceDetails: 'Trigger {trigger} · Distance {distance}',
   signalBarQuality: 'Signal bar quality', signalBarBody: 'Directional body', signalBarClose: 'Directional close position', signalBarWick: 'Rejection wick',
   candidateCount: '{count} entry candidates · View evidence', candidate: 'Entry candidate',
   trigger: 'Trigger vs prior bar', pullback: 'Pullback started', rearm: 'Second attempt armed', available: 'Candidate available',
@@ -33,6 +37,10 @@ export const structureEn = {
 }
 export const structureZh: typeof structureEn = {
   overlay: '标注已确认波段', overlayCount: '{count} 个已确认波段', highShort: '高', lowShort: '低',
+  contextScore: '候选上下文评分', contextFit: '市场结构匹配',
+  contextStates: '实际 {state} · 预期 {expected}', contextPosition: '结构内位置',
+  contextPositionDetails: '收盘 {close} · 边界 {low}–{high} · 位置 {percent}%',
+  contextDistance: '到触发价的距离', contextDistanceDetails: '触发价 {trigger} · 价差 {distance}',
   signalBarQuality: '信号 K 线质量', signalBarBody: '同向实体', signalBarClose: '同向收盘位置', signalBarWick: '反向拒绝影线',
   candidateCount: '{count} 个入场候选 · 查看证据', candidate: '入场候选',
   trigger: '触发价与前一根比较', pullback: '回调起点', rearm: '二次尝试准备时间', available: '候选可用时间',

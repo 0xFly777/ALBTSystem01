@@ -55,3 +55,13 @@ The live chart and replay return `signal_bar_quality` with the scored candle's o
 Enabled candidate layers show the score beside the scored candle. For double turns, wedges and flags, choosing an instance in the evidence list updates its score marker along with its structure overlay. Expand the evidence card to see the three component scores.
 
 The chart keeps marker symbols in dense areas and displays the labels that fit on each side of the candles, prioritizing scores and then newer labels. Zooming in gives more labels room to appear. The evidence cards retain every score and its breakdown.
+
+## Candidate context score
+
+`candidate-context-v1` is a separate 100-point score based on the closed candle that makes the candidate or event available. It records the observed and expected market structure, reference bounds, close position as a percentage of the span, trigger price, and absolute close-to-trigger distance. The structure classification uses pivots confirmed before processing the candidate candle.
+
+- **Market structure fit (40)** gives 40 for the expected structure, 20 for a range when the setup expects a trend, and zero otherwise. Entries and flags expect a trend in their direction. Double turns and wedges expect the opposite trend. Breakouts and failures expect a range.
+- **Position in structure (30)** gives full points inside the reference bounds and declines linearly to zero one span outside them. Position is 0% at the lower bound and 100% at the upper bound and can exceed those limits.
+- **Distance to trigger (30)** gives full points at the trigger and declines linearly to zero one span away. Each component rounds to the nearest integer, with ties to even.
+
+Entry bounds use the frozen pullback support and impulse extreme. Breakout and failure bounds use the original range and the boundary crossed. Double turns use the neckline and invalidation level. Flags and wedges use the rails projected at detection. Outcomes retain the original score. These are descriptive rules with project-defined weights and do not alter detection or confirmation.

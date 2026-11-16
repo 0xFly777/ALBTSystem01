@@ -3,6 +3,7 @@
 from decimal import Decimal
 from fractions import Fraction
 
+from .candidate_context import candidate_context_score
 from .market import Candle
 from .signal_bar import signal_bar_quality
 
@@ -79,7 +80,7 @@ class ChannelCounter:
                            outcome_line=str(line_value), outcome_available_ms=available_ms)
         self.pending = active
 
-    def detect(self, index: int, swings: list[dict], current: Candle, available_ms: int) -> None:
+    def detect(self, index: int, swings: list[dict], current: Candle, available_ms: int, context: str) -> None:
         pivots = swings[-5:]
         if len(pivots) < 5 or pivots[-1]["open_ms"] - pivots[0]["open_ms"] > MAX_BARS * (current.end_ms - current.open_ms):
             return
@@ -95,6 +96,10 @@ class ChannelCounter:
             return
         pattern = {
             "signal_bar_quality": signal_bar_quality(current, direction == "up"),
+            "context_score": candidate_context_score(
+                context, "reversal" if kind.endswith("_wedge") else "continuation", direction == "up",
+                current.close, low=lower_now, high=upper_now, trigger=upper_now if direction == "up" else lower_now,
+            ),
             "kind": kind, "direction": direction, "state": "candidate", "rule_version": RULE_VERSION,
             "pivots": [dict(row) for row in pivots], "upper": [dict(row) for row in upper],
             "lower": [dict(row) for row in lower], "candidate_open_ms": current.open_ms,

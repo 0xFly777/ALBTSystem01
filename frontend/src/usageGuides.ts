@@ -18,6 +18,7 @@ export const usageGuides = {
           '打开所选图表的「候选图层」，可同时启用入场、区间突破、双顶双底、楔形和旗形。',
           '分数标在对应的已收盘 K 线旁。密集区域优先显示有空间的评分文字，其余候选仍保留符号。放大图表或打开「候选证据」查看。',
           '证据卡列出同向实体、同向收盘位置和反向拒绝影线三项分数，满分 100。H1/H2/L1/L2 评的是触发前一根 K 线。评分描述 K 线形态，候选仍按各自的规则确认。',
+          '同一证据卡的「候选上下文评分」独立计算市场结构匹配、收盘在结构中的位置和到触发价的距离。回放中可核对候选首次出现时的分数。',
         ],
       },
       {
@@ -68,6 +69,7 @@ export const usageGuides = {
           'Open Candidate layers to enable entries, range breakouts, double tops and bottoms, wedges or flags on this chart.',
           'Each score marks a closed candle. Crowded areas keep symbols and prioritize score labels that fit. Zoom in or open the evidence panel for details.',
           'Evidence lists directional body, close position and rejection wick points out of 100. H1/H2/L1/L2 score the preceding signal candle. Each candidate follows its own confirmation rules.',
+          'The separate Candidate context score shows structure fit, the close within the reference bounds, and distance to the trigger. Replay shows the score from the step when the candidate first appeared.',
         ],
       },
       {

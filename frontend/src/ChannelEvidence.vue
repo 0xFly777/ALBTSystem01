@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import SignalBarEvidence from './SignalBarEvidence.vue'
+import CandidateScores from './CandidateScores.vue'
 import EvidencePicker from './EvidencePicker.vue'
 import type { ChannelPattern } from './api'
 
@@ -19,7 +19,7 @@ const shortPrice = (value: string) => Number(value).toPrecision(9)
     <EvidencePicker :selected="pattern.candidate_open_ms" :label="t('structure.channelEvidence')"
       :options="rows.map((row) => ({ key: row.candidate_open_ms, label: t('structure.channelKind.' + row.kind) + ' · ' + utc(row.candidate_open_ms) }))" @select="selection = $event" />
     <dl>
-      <SignalBarEvidence :quality="pattern.signal_bar_quality" />
+      <CandidateScores :quality="pattern.signal_bar_quality" :context-score="pattern.context_score" />
       <dt>{{ t('structure.turnCondition') }}</dt>
       <dd>{{ t('structure.' + (pattern.direction === 'up' ? 'closeAboveRail' : 'closeBelowRail')) }}</dd>
       <dt>{{ t('structure.available') }}</dt><dd>{{ utc(pattern.candidate_available_ms) }} UTC · {{ pattern.rule_version }}</dd>

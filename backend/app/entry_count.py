@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
+from .candidate_context import candidate_context_score
 from .market import Candle
 from .signal_bar import signal_bar_quality
 
@@ -55,6 +56,8 @@ class EntryCounter:
         if top <= old_top or pullback.attempts >= 2 or (pullback.attempts == 1 and pullback.rearmed_ms is None):
             return None
 
+        low, high = (pullback.support, pullback.impulse) if bullish else (-pullback.impulse, -pullback.support)
+        trigger = previous.high if bullish else previous.low
         pullback.attempts += 1
         return {
             "code": f"{'H' if bullish else 'L'}{pullback.attempts}",
@@ -65,7 +68,10 @@ class EntryCounter:
             "available_ms": available_ms,
             "signal_bar_quality": signal_bar_quality(previous, bullish),
             "previous_open_ms": previous.open_ms,
-            "trigger_price": previous.high if bullish else previous.low,
+            "trigger_price": trigger,
+            "context_score": candidate_context_score(
+                context, "continuation", bullish, current.close, low=low, high=high, trigger=trigger,
+            ),
             "observed_price": current.high if bullish else current.low,
             "pullback_open_ms": pullback.start_ms,
             "rearm_open_ms": pullback.rearmed_ms,

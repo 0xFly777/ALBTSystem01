@@ -61,12 +61,12 @@ def analyze(rows: Sequence[Candle]) -> dict:
         double_turn.observe(right, current, available_ms)
         channel_patterns.observe(right, current, available_ms)
         context_swings = sorted(evidence["high"] + evidence["low"], key=lambda row: row["open_ms"])
+        context, _, prior_bounds = classify(context_swings)
         if right:
-            context, _, prior_bounds = classify(context_swings)
             candidate = counter.advance(continuous[right - 1], current, context, context_swings, available_ms)
             if candidate is not None:
                 candidates.append(candidate)
-            breakout = breakout_counter.advance(continuous[right - 1], current, prior_bounds, context_swings, available_ms)
+            breakout = breakout_counter.advance(continuous[right - 1], current, prior_bounds, context_swings, available_ms, context)
             if breakout is not None:
                 range_breaks.append(breakout)
 
@@ -89,8 +89,8 @@ def analyze(rows: Sequence[Candle]) -> dict:
             "confirmed_ms": max(window[-1].end_ms, *(row.observed_ms for row in window)),
         }
         swings.append(swing)
-        double_turn.detect(right, swings, current.end_ms - current.open_ms, current, available_ms)
-        channel_patterns.detect(right, swings, current, available_ms)
+        double_turn.detect(right, swings, current.end_ms - current.open_ms, current, available_ms, context)
+        channel_patterns.detect(right, swings, current, available_ms, context)
         evidence[kind] = (evidence[kind] + [swing])[-2:]
 
     state, reason, bounds = classify(swings)

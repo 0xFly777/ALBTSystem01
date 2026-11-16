@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from .candidate_context import candidate_context_score
 from .market import Candle
 from .signal_bar import signal_bar_quality
 
@@ -36,7 +37,7 @@ class DoubleTurnCounter:
         self.pending = active
 
     def detect(self, index: int, swings: list[dict], interval_ms: int,
-               current: Candle, available_ms: int) -> None:
+               current: Candle, available_ms: int, context: str) -> None:
         if len(swings) < 3:
             return
         first, neckline, second = swings[-3:]
@@ -65,6 +66,10 @@ class DoubleTurnCounter:
             "neckline": dict(neckline),
             "second": dict(second),
             "signal_bar_quality": signal_bar_quality(current, not top),
+            "context_score": candidate_context_score(
+                context, "reversal", not top, current.close,
+                low=min(neck, invalidation), high=max(neck, invalidation), trigger=neck,
+            ),
             "candidate_open_ms": current.open_ms,
             "candidate_available_ms": available_ms,
             "invalidation_price": str(invalidation),

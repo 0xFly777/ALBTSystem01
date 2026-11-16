@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import SignalBarEvidence from './SignalBarEvidence.vue'
+import CandidateScores from './CandidateScores.vue'
 import EvidencePicker from './EvidencePicker.vue'
 import type { EntryCandidate } from './api'
 
@@ -19,7 +19,7 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
     <EvidencePicker :selected="evidence.open_ms" :label="t('structure.candidate')"
       :options="rows.map((row) => ({ key: row.open_ms, label: row.code + ' · ' + utc(row.open_ms) }))" @select="selected = $event" />
     <dl>
-      <SignalBarEvidence :quality="evidence.signal_bar_quality" />
+      <CandidateScores :quality="evidence.signal_bar_quality" :context-score="evidence.context_score" />
       <dt>{{ t('structure.candidate') }}</dt><dd>{{ evidence.code }} · {{ t('structure.state.' + evidence.context) }} · {{ evidence.rule_version }}</dd>
       <dt>{{ t('structure.trigger') }}</dt><dd>{{ evidence.observed_price }} {{ evidence.context === 'uptrend' ? '>' : '<' }} {{ evidence.trigger_price }} · {{ utc(evidence.previous_open_ms) }} UTC</dd>
       <dt>{{ t('structure.pullback') }}</dt><dd>{{ utc(evidence.pullback_open_ms) }} UTC</dd>

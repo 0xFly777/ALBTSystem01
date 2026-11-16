@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.candidate_context import candidate_context_score
 from backend.app.main import create_app
 from backend.app.market import Candle, MINUTE_MS
 from backend.app.signal_bar import signal_bar_quality
@@ -233,11 +234,13 @@ def test_double_top_requires_confirmed_pivots_and_later_neckline_close() -> None
     ]
     assert pattern["neckline"]["price"] == "7"
     assert pattern["candidate_available_ms"] == 11 * MINUTE_MS
+    assert pattern["context_score"]["trigger_price"] == "7"
     assert analyze(bars + [close_bar(11, 7)])["double_turns"] == [pattern]
     assert analyze(bars + [close_bar(11, 6, closed=False)])["double_turns"] == [pattern]
     confirmed, = analyze(bars + [close_bar(11, 6)])["double_turns"]
     assert (confirmed["state"], confirmed["outcome_close"]) == ("confirmed", "6")
     assert confirmed["outcome_available_ms"] == 12 * MINUTE_MS
+    assert confirmed["context_score"] == pattern["context_score"]
     assert analyze(double_top_bars(26))["double_turns"] == []
     assert analyze(bars + [close_bar(11, 26)])["double_turns"][0]["state"] == "invalidated"
     assert analyze(bars + [candle(i) for i in range(11, 31)])["double_turns"][0]["state"] == "expired"
@@ -307,6 +310,7 @@ def test_wedge_uses_confirmed_pivots_and_later_close(mirrored, kind, direction) 
     finished, = analyze(bars)["channel_patterns"]
     assert finished["state"] == "confirmed"
     assert finished["outcome_available_ms"] == 18 * MINUTE_MS
+    assert finished["context_score"] == candidate["context_score"]
     assert float(finished["outcome_line"]) == (66 if mirrored else 34)
     assert analyze(bars[:16] + bars[17:])["channel_patterns"] == []
 
@@ -363,3 +367,27 @@ def test_signal_bar_quality_mirrors_direction_and_handles_zero_range() -> None:
     }
     assert signal_bar_quality(bullish, False)["body"] == 0
     assert signal_bar_quality(candle(0, 15, 15), True)["score"] == 0
+
+
+def test_context_score_records_structure_position_and_trigger_distance() -> None:
+    score = candidate_context_score("range", "range", True, "21", low="10", high="20", trigger="20")
+    assert score == {
+        "rule_version": "candidate-context-v1",
+        "state": "range",
+        "expected_state": "range",
+        "score": 94,
+        "state_points": 40,
+        "position_points": 27,
+        "distance_points": 27,
+        "low": "10",
+        "high": "20",
+        "close": "21",
+        "trigger_price": "20",
+        "distance": "1",
+        "position_percent": "110",
+    }
+    mirrored = candidate_context_score("range", "range", False, "9", low="10", high="20", trigger="10")
+    assert mirrored["score"] == score["score"]
+    assert mirrored["position_percent"] == "-10"
+    reversal = candidate_context_score("uptrend", "reversal", False, "11", low="10", high="20", trigger="10")
+    assert (reversal["expected_state"], reversal["score"]) == ("uptrend", 97)
