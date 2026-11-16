@@ -92,3 +92,60 @@ def test_chart_and_replay_swings_use_their_own_visible_series(tmp_path: Path, mo
         frame = f"{replay_url}/{start['id']}"
         assert client.get(frame, headers=auth, params={"step": 4}).json()["swings"] == []
         assert client.get(frame, headers=auth, params={"step": 5}).json()["swings"] == overlay
+
+def entry_bars(bearish: bool = False) -> list[Candle]:
+    values = [(20, 10)] * 19
+    for index, high, low in [(2, 24, 10), (5, 20, 6), (8, 26, 10), (11, 20, 8),
+                              (14, 18, 9), (15, 19, 9), (16, 19, 9), (17, 18, 9), (18, 19, 9)]:
+        values[index] = (high, low)
+    return [
+        candle(index, 30 - low, 30 - high) if bearish else candle(index, high, low)
+        for index, (high, low) in enumerate(values)
+    ]
+
+
+@pytest.mark.parametrize(("bearish", "first", "second", "trigger", "observed"), [
+    (False, "H1", "H2", "18", "19"),
+    (True, "L1", "L2", "12", "11"),
+])
+def test_counts_only_distinct_attempts_and_preserves_prefix(bearish, first, second, trigger, observed) -> None:
+    bars = entry_bars(bearish)
+    result = analyze(bars)["candidates"]
+    assert [row["code"] for row in result] == [first, second]
+    assert analyze(bars[:18])["candidates"] == result[:1]
+    assert analyze(bars[:15])["candidates"] == []
+    assert result[-1]["rearm_open_ms"] == 17 * MINUTE_MS
+    assert result[-1]["trigger_price"] == trigger and result[-1]["observed_price"] == observed
+    assert result[-1]["available_ms"] == 19 * MINUTE_MS
+    assert len(result[-1]["context_swings"]) == 4
+    assert all(row["confirmed_ms"] <= result[-1]["available_ms"] for row in result[-1]["context_swings"])
+
+
+def test_no_second_candidate_without_rearm_or_with_ambiguous_or_forming_bar() -> None:
+    bars = entry_bars()
+    assert [row["code"] for row in analyze(bars[:17] + [candle(17, 19, 9), candle(18, 19, 9)])["candidates"]] == ["H1"]
+    assert [row["code"] for row in analyze(bars[:18] + [candle(18, 19, 8)])["candidates"]] == ["H1"]
+    assert [row["code"] for row in analyze(bars[:18] + [candle(18, 19, 9, closed=False)])["candidates"]] == ["H1"]
+    assert analyze(bars[:17] + bars[18:])["candidates"] == []
+
+
+def test_replay_candidate_appears_only_at_trigger_step(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ALBT_MARKET_DATA", raising=False)
+    app = create_app(tmp_path)
+    with TestClient(app, base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        app.state.market_repository.upsert(entry_bars())
+        token = client.get("/api/v1/session").json()["token"]
+        auth = {"Authorization": f"Bearer {token}"}
+        route = "/api/v1/market/replay"
+        selection = {"instrument": SYMBOL, "interval": "1m"}
+        initial = client.post(route, headers=auth, json=selection).json()
+        assert initial["candidates"] == []
+        url = f"{route}/{initial['id']}"
+        before = client.get(url, headers=auth, params={"step": 18}).json()
+        after = client.get(url, headers=auth, params={"step": 19}).json()
+        assert [row["code"] for row in before["candidates"]] == ["H1"]
+        assert [row["code"] for row in after["candidates"]] == ["H1", "H2"]
+        assert after["candidates"][-1]["available_ms"] <= after["clock_ms"]
+        live = client.get("/api/v1/market/candles", headers=auth,
+                          params=selection | {"include_structure": True}).json()
+        assert live["candidates"] == after["candidates"]

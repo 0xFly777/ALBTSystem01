@@ -1,0 +1,77 @@
+"""Trend-pullback entry candidates based on already-confirmed structure."""
+
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Literal
+
+from .market import Candle
+
+PATTERN_VERSION = "entry-count-v1"
+Direction = Literal["uptrend", "downtrend"]
+
+
+@dataclass(slots=True)
+class Pullback:
+    start_ms: int
+    impulse: Decimal
+    support: Decimal
+    attempts: int = 0
+    rearmed_ms: int | None = None
+
+
+class EntryCounter:
+    def __init__(self) -> None:
+        self.direction: Direction | None = None
+        self.pullback: Pullback | None = None
+
+    def advance(self, previous: Candle, current: Candle, context: str, swings: list[dict], available_ms: int) -> dict | None:
+        if context not in ("uptrend", "downtrend"):
+            self.direction = None
+            self.pullback = None
+            return None
+        if self.direction != context:
+            self.direction = context
+            self.pullback = None
+
+        bullish = context == "uptrend"
+        old_top, old_bottom = self.extremes(previous, bullish)
+        top, bottom = self.extremes(current, bullish)
+        if self.pullback is None:
+            if top < old_top and bottom < old_bottom:
+                opposite = "low" if bullish else "high"
+                price = next(Decimal(row["price"]) for row in reversed(swings) if row["kind"] == opposite)
+                support = price if bullish else -price
+                if bottom > support:
+                    self.pullback = Pullback(current.open_ms, old_top, support)
+            return None
+
+        pullback = self.pullback
+        if bottom <= pullback.support or top >= pullback.impulse or (top > old_top and bottom < old_bottom):
+            self.pullback = None
+            return None
+        if pullback.attempts == 1 and top < old_top and pullback.rearmed_ms is None:
+            pullback.rearmed_ms = current.open_ms
+        if top <= old_top or pullback.attempts >= 2 or (pullback.attempts == 1 and pullback.rearmed_ms is None):
+            return None
+
+        pullback.attempts += 1
+        return {
+            "code": f"{'H' if bullish else 'L'}{pullback.attempts}",
+            "status": "candidate",
+            "rule_version": PATTERN_VERSION,
+            "context": context,
+            "open_ms": current.open_ms,
+            "available_ms": available_ms,
+            "previous_open_ms": previous.open_ms,
+            "trigger_price": previous.high if bullish else previous.low,
+            "observed_price": current.high if bullish else current.low,
+            "pullback_open_ms": pullback.start_ms,
+            "rearm_open_ms": pullback.rearmed_ms,
+            "context_swings": [dict(row) for row in swings],
+        }
+
+    @staticmethod
+    def extremes(row: Candle, bullish: bool) -> tuple[Decimal, Decimal]:
+        if bullish:
+            return Decimal(row.high), Decimal(row.low)
+        return -Decimal(row.low), -Decimal(row.high)

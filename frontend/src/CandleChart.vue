@@ -3,12 +3,12 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   CandlestickSeries, ColorType, CrosshairMode, createChart, createSeriesMarkers,
-  type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type Time, type UTCTimestamp,
+  type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
-import type { MarketCandle, MarketInterval, MarketSwing } from './api'
+import type { MarketCandle, MarketInterval, MarketSwing, EntryCandidate } from './api'
 import { atLatest, prepareCandles, preserveTimeView } from './candleData'
 
-const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[] }>()
+const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[] }>()
 const { locale, t } = useI18n()
 const surface = ref<HTMLDivElement>()
 let chart: IChartApi | undefined
@@ -82,7 +82,7 @@ function render(next: ReturnType<typeof prepareCandles>, refit = false) {
 
 function syncMarkers() {
   const candleTimes = new Set(plotted.points.filter((point) => 'closed' in point).map((point) => point.time))
-  markers?.setMarkers((props.swings ?? []).flatMap((swing) => {
+  const swings = (props.swings ?? []).flatMap<SeriesMarker<Time>>((swing) => {
     const time = (swing.open_ms / 1000) as UTCTimestamp
     if (!candleTimes.has(time)) return []
     const high = swing.kind === 'high'
@@ -90,7 +90,17 @@ function syncMarkers() {
       time, position: high ? 'aboveBar' : 'belowBar', shape: high ? 'arrowDown' : 'arrowUp',
       color: high ? '#d05f63' : '#18845c', text: t(high ? 'structure.highShort' : 'structure.lowShort'),
     }]
-  }))
+  })
+  const candidates = (props.candidates ?? []).flatMap<SeriesMarker<Time>>((candidate) => {
+    const time = (candidate.open_ms / 1000) as UTCTimestamp
+    if (!candleTimes.has(time)) return []
+    const bullish = candidate.code.startsWith('H')
+    return [{
+      time, position: bullish ? 'belowBar' : 'aboveBar', shape: 'circle',
+      color: bullish ? '#2563eb' : '#9333a8', text: candidate.code,
+    }]
+  })
+  markers?.setMarkers([...swings, ...candidates].sort((left, right) => Number(left.time) - Number(right.time)))
 }
 
 function reset() {
@@ -164,7 +174,7 @@ watch(() => [props.candles, props.interval] as const, ([candles, interval], [, o
   if (interval !== oldInterval) chart?.timeScale().applyOptions({ timeVisible: interval !== '1d' })
   render(prepareCandles(candles, interval), interval !== oldInterval)
 })
-watch(() => props.swings, syncMarkers)
+watch(() => [props.swings, props.candidates], syncMarkers)
 watch(locale, (language) => {
   chart?.applyOptions({ localization: { locale: language } })
   syncMarkers()

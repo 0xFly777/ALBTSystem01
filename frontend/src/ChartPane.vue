@@ -4,6 +4,7 @@ import { ExternalLink, Minus, Plus, RotateCcw, MapPin } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval } from './api'
 import CandleChart from './CandleChart.vue'
+import EntryEvidence from './EntryEvidence.vue'
 import type { ChartSelection } from './chartRoute'
 
 const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean }>()
@@ -88,12 +89,13 @@ function instrumentLabel(item: MarketInstrument): string {
       <CandleChart
         v-if="data?.candles.length"
         :key="selection.instrument + ':' + selection.interval"
-        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined"
+        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="data.candidates"
       />
       <p v-else class="chart-empty" role="status">
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
       </p>
     </div>
+    <EntryEvidence :candidates="data?.candidates" />
     <footer class="chart-footer">
       <span v-if="error && lastCandle" role="status">{{ t('chartPane.cachedError') }}</span>
       <span v-if="selected && !error">{{ t('marketFeed.instrumentState.' + selected.state) }}</span>

@@ -64,11 +64,27 @@ export interface MarketSwing {
   confirmed_ms: number
 }
 
+export interface EntryCandidate {
+  code: 'H1' | 'H2' | 'L1' | 'L2'
+  status: 'candidate'
+  rule_version: string
+  context: 'uptrend' | 'downtrend'
+  open_ms: number
+  available_ms: number
+  previous_open_ms: number
+  trigger_price: string
+  observed_price: string
+  pullback_open_ms: number
+  rearm_open_ms: number | null
+  context_swings: MarketSwing[]
+}
+
 export interface MarketCandles {
   instrument: string
   interval: MarketInterval
   candles: MarketCandle[]
   swings?: MarketSwing[]
+  candidates?: EntryCandidate[]
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 

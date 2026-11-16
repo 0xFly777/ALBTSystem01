@@ -13,3 +13,11 @@ A swing high or low must strictly exceed or fall below the corresponding price i
 | Insufficient | Fewer than two confirmed highs or two confirmed lows. |
 
 The authenticated `GET /api/v1/structure` accepts `instrument`, `interval`, and optional UTC epoch milliseconds `as_of_ms`. The repository filters out later observations and forming bars before evaluation. It retains the latest stored candle revisions, so a historical query can omit a bar whose available older revision was overwritten. These project-specific rules are versioned as `structure-v1` and provide research context. Pattern recognition and trading decisions are outside this rule set.
+
+## Trend pullback entry candidates
+
+The `entry-count-v1` rules implement a conservative subset of [Brooks bar counting](https://www.brookstradingcourse.com/analysis/emini-october-wedge-rally-testing-july-all-time-high/). The detector requires a trend established by already-confirmed swings. It recognizes trend continuations in the latest uninterrupted segment and leaves range-edge and countertrend variants for later work.
+
+In an uptrend, a lower-high and lower-low bar starts a pullback above the last confirmed swing low. H1 is the first later bar whose high exceeds the previous bar's high. After H1, a lower high rearms the count; the next qualifying break is H2. L1 and L2 mirror the rule in a downtrend. Leaving the trend context, reaching the starting impulse extreme, breaking the protected swing, or a bar that simultaneously makes a trigger break and a new adverse extreme ends the current count. Only the first two attempts are labeled.
+
+The chart marker is placed on the trigger candle. Expand **View evidence** below the relevant pane to see the actual high or low versus the preceding bar, pullback start, rearm time when applicable, the four context swings, and candidate availability. Live panes and detached windows use the structure accompanying their own candle response. Replay computes candidates from the revealed prefix and can label a bar only once its evidence is available. The labels represent research candidates.

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from .entry_count import EntryCounter
 from .market import Candle, MarketRepository
 from .market_query import InstrumentQuery, Interval
 from .security import require_session
@@ -44,8 +45,23 @@ def analyze(rows: Sequence[Candle]) -> dict:
         continuous.append(row)
 
     swings: list[dict] = []
-    for index in range(WING, len(continuous) - WING):
-        window = continuous[index - WING:index + WING + 1]
+    candidates: list[dict] = []
+    evidence: dict[str, list[dict]] = {"high": [], "low": []}
+    counter = EntryCounter()
+    available_ms = 0
+    for right, current in enumerate(continuous):
+        available_ms = max(available_ms, current.end_ms, current.observed_ms)
+        context_swings = sorted(evidence["high"] + evidence["low"], key=lambda row: row["open_ms"])
+        if right:
+            context, _, _ = classify(context_swings)
+            candidate = counter.advance(continuous[right - 1], current, context, context_swings, available_ms)
+            if candidate is not None:
+                candidates.append(candidate)
+
+        # Confirm new pivots after processing this bar against the prior context.
+        if right < WING * 2:
+            continue
+        window = continuous[right - WING * 2:right + 1]
         center = window[WING]
         neighbors = window[:WING] + window[WING + 1:]
         is_high = all(Decimal(center.high) > Decimal(row.high) for row in neighbors)
@@ -54,12 +70,14 @@ def analyze(rows: Sequence[Candle]) -> dict:
             # Equal extrema don't qualify. A double pivot has no reliable intrabar order.
             continue
         kind: SwingKind = "high" if is_high else "low"
-        swings.append({
+        swing = {
             "kind": kind,
             "price": center.high if is_high else center.low,
             "open_ms": center.open_ms,
             "confirmed_ms": max(window[-1].end_ms, *(row.observed_ms for row in window)),
-        })
+        }
+        swings.append(swing)
+        evidence[kind] = (evidence[kind] + [swing])[-2:]
 
     state, reason, bounds = classify(swings)
     return {
@@ -71,6 +89,7 @@ def analyze(rows: Sequence[Candle]) -> dict:
         "window_end_ms": continuous[-1].end_ms if continuous else None,
         "bar_count": len(continuous),
         "swings": swings,
+        "candidates": candidates,
     }
 
 

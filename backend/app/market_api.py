@@ -55,7 +55,8 @@ def candles(
     )
     payload = candle_payload(instrument, interval, rows)
     if include_structure:
-        payload["swings"] = analyze(rows)["swings"]
+        structure = analyze(rows)
+        payload.update(swings=structure["swings"], candidates=structure["candidates"])
     return payload
 
 

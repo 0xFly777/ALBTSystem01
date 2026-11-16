@@ -3,6 +3,7 @@ import { onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, marketIntervals, type MarketInstrument, type MarketInterval, type ReplayFrame } from './api'
 import CandleChart from './CandleChart.vue'
+import EntryEvidence from './EntryEvidence.vue'
 
 const props = defineProps<{ instruments: MarketInstrument[] }>()
 const { t, d } = useI18n()
@@ -116,8 +117,9 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
       <span v-if="frame.gaps.length">{{ t('chartPane.gap', { count: frame.gaps.reduce((count, gap) => count + gap.missing, 0) }) }}</span>
     </div>
     <p v-if="failure" role="alert">{{ t('replay.' + failure) }}</p>
+    <EntryEvidence :candidates="frame?.candidates" />
     <div class="replay-chart">
-      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" :swings="showSwings ? frame.swings : undefined" />
+      <CandleChart v-if="frame?.candles.length" :key="frame.id" :candles="frame.candles" :interval="frame.interval" :swings="showSwings ? frame.swings : undefined" :candidates="frame.candidates" />
       <p v-else role="status">
         {{ t(busy ? 'chartPane.loading' : frame?.total ? 'replay.ready' : frame ? 'replay.empty' : 'replay.initial') }}
       </p>

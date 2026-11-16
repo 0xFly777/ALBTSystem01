@@ -74,9 +74,11 @@ def replay_frame(identifier: str, replay: Replay, step: int) -> dict:
     # The ordinal is the tie-breaker when backfilled bars became observable together.
     prefix = replay.candles[:step]
     clock_ms = max((max(row.end_ms, row.observed_ms) for row in prefix), default=None)
+    structure = analyze(prefix)
     return {
         **candle_payload(replay.instrument, replay.interval, prefix),
-        "swings": analyze(prefix)["swings"],
+        "swings": structure["swings"],
+        "candidates": structure["candidates"],
         "id": identifier,
         "clock_ms": clock_ms,
         "step": step,
