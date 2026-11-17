@@ -3,6 +3,12 @@ export const casesEn = {
   open: 'Candidate candle', all: 'All', empty: 'Import a replay case to start the archive.',
   noMatches: 'No cases match the filters.', storageError: 'Could not read or save the local case archive.',
   importReport: '{added} new cases · {rejected} rejected files · {conflicts} local annotations kept after conflicts.',
+  rule: 'Rule version',
+  comparison: {
+    title: 'Rule version comparison', scope: 'Select a single instrument, interval and pattern to compare matching cases.',
+    needVersions: 'At least two rule versions must match. Set Rule version to All and review the outcome and tag filters.',
+    download: 'Export comparison JSON', samples: 'Sample count',
+  },
   backup: 'Export archive backup', tagFilter: 'Match all selected tags ({count})', clearTags: 'Clear tag filters',
   statistics: {
     title: 'Sample statistics', counts: '{count} cases · {pending} without an outcome',
@@ -31,6 +37,12 @@ export const casesZh: typeof casesEn = {
   open: '候选 K 线', all: '全部', empty: '导入回放案例后即可查看归档。',
   noMatches: '没有符合筛选条件的案例。', storageError: '无法读取或保存本地案例。',
   importReport: '新增 {added} 条，拒绝 {rejected} 个文件，保留 {conflicts} 条有冲突的本地标注。',
+  rule: '规则版本',
+  comparison: {
+    title: '规则版本对照', scope: '请先选定一个合约、周期和形态，再比较符合条件的案例。',
+    needVersions: '至少需要两个符合条件的规则版本。请将规则版本设为「全部」，并核对结果与标签筛选。',
+    download: '导出对照 JSON', samples: '样本量',
+  },
   backup: '导出归档备份', tagFilter: '匹配全部所选标签（{count}）', clearTags: '清除标签筛选',
   statistics: {
     title: '样本统计', counts: '{count} 条样本 · {pending} 条无结果',

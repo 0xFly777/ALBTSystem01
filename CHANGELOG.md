@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added rule version filters and scoped side-by-side comparisons with a versioned JSON export.
+
 - Added snapshot and deduplicated candidate counting modes with coverage-based snapshot selection in statistics exports.
 
 - Added a bilingual About ALBT section to the Usage Center with product principles, current capabilities, research practices and dated updates, and grouped operating guides into expandable categories.

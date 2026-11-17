@@ -126,8 +126,10 @@ export function readCase(value: unknown) {
   } else if (evidence.outcome_available_ms != null || evidence.outcome_open_ms != null ||
              (evidence.state !== undefined && evidence.state !== 'candidate') ||
              (entry && record.outcome != null) || pattern === 'failed_breakout' || (!entry && !range && evidence.outcome_available_ms !== null)) throw new Error('outcome')
-  const id = JSON.stringify([schema, instrument, interval, pattern, open, start, end, clock])
+  const identity = [schema, instrument, interval, pattern, open, start, end, clock]
+  const legacyId = JSON.stringify(identity)
+  const id = JSON.stringify([...identity, rule])
   const excursion = measureExcursion(observations, open, intervalMs[interval], quality.direction)
   const replayCoverage = { followUp, step, clock }
-  return { excursion, replayCoverage, id, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
+  return { excursion, replayCoverage, id, legacyId, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CaseRuleComparison from './CaseRuleComparison.vue'
+import { compareCaseRules } from './caseRuleComparison'
 import CaseStatistics from './CaseStatistics.vue'
 import { candidateSelection, selectSamples, type SampleUnit } from './caseSampleUnit'
 import { excursionPolicy } from './caseExcursion'
@@ -18,19 +20,19 @@ const selected = computed(() => cases.value.find((row) => row.id === selectedId.
 const storageError = ref(false)
 const busy = ref(false)
 const report = ref<{ added: number; rejected: number; conflicts: number }>()
-const filters = reactive({ instrument: '', interval: '', pattern: '', result: '' })
+const filters = reactive({ instrument: '', interval: '', pattern: '', result: '', rule: '' })
 const chosenTags = ref<string[]>([])
 const tagOptions = computed(() => [...new Set([
   ...chosenTags.value, ...cases.value.flatMap((row) => row.annotation?.tags ?? []),
 ])].sort())
-const filterKeys = ['instrument', 'interval', 'pattern', 'result'] as const
+const filterKeys = ['instrument', 'interval', 'pattern', 'result', 'rule'] as const
 
 try {
   const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
   if (Array.isArray(saved)) {
     cases.value = saved.map((record) => {
       const row = readCase(record)
-      const annotation = JSON.parse(localStorage.getItem('albt.caseAnnotation.v1:' + row.id) ?? 'null')
+      const annotation = JSON.parse(localStorage.getItem('albt.caseAnnotation.v1:' + row.legacyId) ?? 'null')
       return { ...row, annotation: readAnnotation(annotation) }
     })
   } else {
@@ -69,18 +71,37 @@ const visible = computed(() => cases.value
   .sort((a, b) => b.open - a.open))
 
 const sampleUnit = ref<SampleUnit>('archived_replay_snapshot')
-const statistics = computed(() => summarizeCases(selectSamples(visible.value, sampleUnit.value)))
+const samples = computed(() => selectSamples(visible.value, sampleUnit.value))
+const statistics = computed(() => summarizeCases(samples.value))
+const comparisonReady = computed(() => Boolean(filters.instrument && filters.interval && filters.pattern))
+const versions = computed(() => compareCaseRules(samples.value, filters))
+const unitLabel = computed(() => t(sampleUnit.value === 'candidate' ? 'cases.statistics.byCandidate' : 'cases.statistics.bySnapshot'))
 
-function downloadStatistics() {
-  downloadJson({
-    schema_version: 'research-case-statistics-v1',
+function exportMetadata() {
+  return {
     sample_unit: sampleUnit.value,
     filtered_snapshot_count: visible.value.length,
     candidate_selection: sampleUnit.value === 'candidate' ? candidateSelection : null,
     excursion_policy: excursionPolicy,
     filters: { ...filters, tags: [...chosenTags.value].sort() },
+  }
+}
+
+function downloadStatistics() {
+  downloadJson({
+    schema_version: 'research-case-statistics-v1',
+    ...exportMetadata(),
     ...statistics.value,
   }, 'albt-case-statistics.json')
+}
+
+function downloadComparison() {
+  if (versions.value.length < 2) return
+  downloadJson({
+    schema_version: 'research-case-rule-comparison-v1',
+    ...exportMetadata(),
+    versions: versions.value,
+  }, 'albt-case-rule-comparison.json')
 }
 
 async function importCases(event: Event) {
@@ -145,6 +166,8 @@ function label(key: typeof filterKeys[number], value: string) {
     <p v-if="report" role="status">{{ t('cases.importReport', report) }}</p>
     <CaseStatistics v-if="cases.length" v-model:sample-unit="sampleUnit" :summary="statistics" :snapshot-count="visible.length"
       :pattern-label="(pattern) => label('pattern', pattern)" @download="downloadStatistics" />
+    <CaseRuleComparison v-if="cases.length" :ready="comparisonReady" :versions="versions" :unit-label="unitLabel"
+      @download="downloadComparison" />
     <p v-if="!visible.length">{{ t(cases.length ? 'cases.noMatches' : 'cases.empty') }}</p>
     <div v-else class="archive-table">
       <table>
