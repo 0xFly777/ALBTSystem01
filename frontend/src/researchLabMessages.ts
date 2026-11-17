@@ -18,12 +18,14 @@ export const researchLabEn = {
     download: 'Export entry rule comparison JSON',
   },
   registry: {
-    title: 'Local run registry', import: 'Import an experiment report JSON', empty: 'No registered runs yet.',
+    title: 'Local run registry', import: 'Import experiment or backtest report JSON', empty: 'No registered runs yet.',
     imported: 'Report registered in this browser.', duplicate: 'This report is already registered.',
-    conflict: 'A different file has the same report version and input fingerprints. The registered report and conclusion were kept.',
+    conflict: 'A different file has the same run identity. The registered report and conclusion were kept.',
     saved: 'Research conclusion saved.', invalid: 'Invalid or unsupported experiment report.',
     storage: 'Could not read or save the local run registry.', samples: '{count} samples',
     viewOriginal: 'View original report JSON', exportOriginal: 'Export original report',
+    backtest: 'Backtest', costPairs: 'Fee/slippage (bps)', open: 'Open local run registry', sampleHash: 'Sample SHA-256', execution: 'Execution rule',
+    backtestCounts: '{completed} completed · {skipped} skipped · net P&L {net}',
     conclusion: 'Research conclusion', save: 'Save conclusion',
   },
 }
@@ -48,12 +50,14 @@ export const researchLabZh: typeof researchLabEn = {
     download: '导出入场规则对照 JSON',
   },
   registry: {
-    title: '本地运行登记', import: '导入实验报告 JSON', empty: '暂无已登记的运行。',
+    title: '本地运行登记', import: '导入实验或回测报告 JSON', empty: '暂无已登记的运行。',
     imported: '报告已登记到当前浏览器。', duplicate: '此报告已登记。',
-    conflict: '报告版本和输入指纹相同，但文件内容不同。已保留登记的原报告和研究结论。',
+    conflict: '运行标识相同，但文件内容不同。已保留登记的原报告和研究结论。',
     saved: '研究结论已保存。', invalid: '实验报告无效或版本不受支持。',
     storage: '无法读取或保存本地运行登记。', samples: '{count} 条样本',
     viewOriginal: '查看原始报告 JSON', exportOriginal: '原样导出报告',
+    backtest: '回测', costPairs: '手续费／滑点（基点）', open: '打开本地运行登记', sampleHash: '样本 SHA-256', execution: '执行规则',
+    backtestCounts: '{completed} 笔完成 · {skipped} 个跳过 · 净损益 {net}',
     conclusion: '研究结论', save: '保存结论',
   },
 }

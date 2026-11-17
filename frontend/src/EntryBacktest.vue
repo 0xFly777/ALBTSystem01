@@ -2,6 +2,7 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, type BacktestCosts, type EntryBacktestReport } from './api'
+import BacktestTrades from './BacktestTrades.vue'
 import BacktestSensitivity from './BacktestSensitivity.vue'
 import { casePeriods } from './casePeriods'
 import { readFrozenCase } from './frozenCase'
@@ -120,6 +121,7 @@ function download() {
         {{ t('researchLab.entryComparison.bars', { count: report.sample.bar_count }) }}</p>
       <p>SHA-256 <code>{{ report.input_sha256 }}</code></p>
       <button type="button" @click="download">{{ t('entryBacktest.download') }}</button>
+      <a href="#/lab">{{ t('researchLab.registry.open') }}</a>
       <BacktestSensitivity v-if="report.cost_sensitivity?.length" :report="report" />
       <section v-for="section in sections" :key="section.label" class="backtest-period-result">
         <h3>{{ section.label }}</h3>
@@ -133,24 +135,7 @@ function download() {
           }) }}</p>
           <details v-if="section.runs[rule].trades.length">
             <summary>{{ t('entryBacktest.trades') }}</summary>
-            <div class="backtest-table">
-              <table>
-                <thead><tr>
-                  <th scope="col">{{ t('structure.candidate') }} (UTC)</th>
-                  <th scope="col">{{ t('entryBacktest.entry') }} (UTC)</th>
-                  <th scope="col">{{ t('entryBacktest.exit') }} (UTC)</th>
-                  <th scope="col">{{ t('entryBacktest.net') }}</th>
-                </tr></thead>
-                <tbody>
-                  <tr v-for="trade in section.runs[rule].trades" :key="trade.candidate.open_ms">
-                    <td>{{ trade.candidate.code }} · {{ utc(trade.candidate.open_ms) }}</td>
-                    <td>{{ utc(trade.entry.fill_ms) }} · {{ trade.entry.fill_price }}<br />{{ t('entryBacktest.notice') }} {{ utc(trade.entry.notice_ms) }}</td>
-                    <td>{{ utc(trade.exit.fill_ms) }} · {{ trade.exit.fill_price }}<br />{{ t('entryBacktest.notice') }} {{ utc(trade.exit.notice_ms) }}</td>
-                    <td>{{ trade.net_pnl }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <BacktestTrades :trades="section.runs[rule].trades" />
           </details>
           <details v-if="section.runs[rule].skipped.length">
             <summary>{{ t('entryBacktest.skipped') }}</summary>
@@ -180,8 +165,6 @@ input { max-width: 100%; }
 .cost-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 8px 0; }
 .cost-row input { width: 7rem; }
 .backtest-result { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; }
-.backtest-table { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: start; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 summary { cursor: pointer; }
+a { margin-inline-start: 8px; color: var(--accent); }
 </style>

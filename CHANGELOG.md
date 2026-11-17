@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added period and cost-sensitivity backtest reports to the local run registry with trade review and original JSON export.
+
 - Added fee and slippage sensitivity scenarios using shared backtest paths in both research and validation periods.
 
 - Added bounded research and validation backtests with net expectancy and win/flat/loss summaries.

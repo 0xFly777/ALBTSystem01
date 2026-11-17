@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { downloadJsonText } from './downloadJson'
+import RegisteredBacktest from './RegisteredBacktest.vue'
 import { readRun, readRunRegistry } from './researchRegistry'
 
 const { t } = useI18n()
@@ -12,6 +13,7 @@ const selected = computed(() => runs.value.find((row) => row.id === selectedId.v
 const conclusion = ref('')
 const busy = ref(false)
 const status = ref<'imported' | 'duplicate' | 'conflict' | 'saved' | 'invalid' | 'storage'>()
+const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const periodKeys = ['research', 'validation'] as const
 
 try {
@@ -70,7 +72,9 @@ function save() {
 }
 
 function exportOriginal() {
-  if (selected.value) downloadJsonText(selected.value.raw, 'albt-research-lab-report.json')
+  const run = selected.value
+  if (!run) return
+  downloadJsonText(run.raw, run.kind === 'backtest' ? 'albt-entry-backtest.json' : 'albt-research-lab-report.json')
 }
 </script>
 
@@ -87,22 +91,30 @@ function exportOriginal() {
     <ul v-else class="run-list">
       <li v-for="run in runs" :key="run.id">
         <button type="button" :aria-expanded="selectedId === run.id" @click="view(run)">
-          {{ run.name }} · {{ run.archive.slice(0, 8) }} / {{ run.configuration.slice(0, 8) }}
+          {{ run.name }} · {{ run.kind === 'backtest' ? run.fingerprint.slice(0, 8) + ' · ' + t('researchLab.registry.backtest') : run.archive.slice(0, 8) + ' / ' + run.configuration.slice(0, 8) }}
+          <small v-if="run.kind === 'backtest'">
+            {{ run.execution }} · {{ run.full.runs.map((item) => item.version).join(' / ') }}
+            · {{ run.periods ? day(run.periods.research.start) + ' — ' + day(run.periods.validation.end - 1) + ' UTC' : t('entryBacktest.fullSample') }}
+            · {{ t('researchLab.registry.costPairs') }} {{ [run.defaultCosts, ...run.groups].map((costs) => costs.fee + '/' + costs.slippage).join(', ') }}
+          </small>
         </button>
       </li>
     </ul>
     <section v-if="selected" class="saved-run">
       <h3>{{ selected.name }} · {{ selected.version }}</h3>
-      <p>{{ t(selected.unit === 'candidate' ? 'cases.statistics.byCandidate' : 'cases.statistics.bySnapshot') }}</p>
-      <dl>
-        <dt>{{ t('researchLab.archiveHash') }}</dt><dd><code>{{ selected.archive }}</code></dd>
-        <dt>{{ t('researchLab.configHash') }}</dt><dd><code>{{ selected.configuration }}</code></dd>
-        <template v-for="key in periodKeys" :key="key">
-          <dt>{{ t('cases.periods.' + key) }}</dt>
-          <dd>{{ selected[key].dates.start }} — {{ selected[key].dates.end }} UTC · {{ t('researchLab.registry.samples', { count: selected[key].samples }) }}</dd>
-          <dd v-if="selected[key].rules.length">{{ selected[key].rules.map((item) => item.version).join(', ') }}</dd>
-        </template>
-      </dl>
+      <RegisteredBacktest v-if="selected.kind === 'backtest'" :key="selected.id" :run="selected" />
+      <template v-else>
+        <p>{{ t(selected.unit === 'candidate' ? 'cases.statistics.byCandidate' : 'cases.statistics.bySnapshot') }}</p>
+        <dl>
+          <dt>{{ t('researchLab.archiveHash') }}</dt><dd><code>{{ selected.archive }}</code></dd>
+          <dt>{{ t('researchLab.configHash') }}</dt><dd><code>{{ selected.configuration }}</code></dd>
+          <template v-for="key in periodKeys" :key="key">
+            <dt>{{ t('cases.periods.' + key) }}</dt>
+            <dd>{{ selected[key].dates.start }} — {{ selected[key].dates.end }} UTC · {{ t('researchLab.registry.samples', { count: selected[key].samples }) }}</dd>
+            <dd v-if="selected[key].rules.length">{{ selected[key].rules.map((item) => item.version).join(', ') }}</dd>
+          </template>
+        </dl>
+      </template>
       <details :key="selected.id">
         <summary>{{ t('researchLab.registry.viewOriginal') }}</summary>
         <pre>{{ selected.raw }}</pre>
@@ -125,6 +137,8 @@ label { display: grid; gap: 4px; max-width: 42rem; }
 input { max-width: 100%; }
 .run-list { padding-inline-start: 1.2rem; }
 .run-list li + li { margin-top: 5px; }
+.run-list button { text-align: start; }
+.run-list small { display: block; }
 .saved-run { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
 dt { font-weight: 600; }
 dd { margin: 0 0 6px; }
