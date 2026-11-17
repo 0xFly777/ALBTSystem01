@@ -391,3 +391,45 @@ def test_context_score_records_structure_position_and_trigger_distance() -> None
     assert mirrored["position_percent"] == "-10"
     reversal = candidate_context_score("uptrend", "reversal", False, "11", low="10", high="20", trigger="10")
     assert (reversal["expected_state"], reversal["score"]) == ("uptrend", 97)
+
+
+
+@pytest.mark.parametrize("bearish", [False, True])
+def test_strict_rearm_comparison_is_reproducible_and_versioned(tmp_path, bearish):
+    def bar(index, high, low):
+        return candle(index, 30 - low, 30 - high) if bearish else candle(index, high, low)
+
+    route = "/api/v1/research/entry-rule-comparison"
+    code = "L2" if bearish else "H2"
+    original = entry_bars(bearish)
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        token = client.get("/api/v1/session").json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        def payload(rows):
+            return {"instrument": SYMBOL, "interval": "1m", "clock_ms": rows[-1].observed_ms,
+                    "candles": [row.as_dict() for row in rows]}
+
+        shifted = payload(original + [bar(19, 18, 8.5), bar(20, 19, 9)])
+        assert client.post(route, json=shifted).status_code == 401
+        response = client.post(route, json=shifted, headers=headers)
+        assert response.status_code == 200
+        assert client.post(route, json=shifted, headers=headers).content == response.content
+        report = response.json()
+        assert report["baseline"]["rule_version"] == "entry-count-v1"
+        assert report["variant"]["rule_version"] == "entry-count-strict-rearm-v1"
+        assert [(row["code"], row["open_ms"]) for row in report["removed"]] == [(code, 18 * MINUTE_MS)]
+        assert [(row["code"], row["open_ms"]) for row in report["added"]] == [(code, 20 * MINUTE_MS)]
+        assert not report["changed"]
+
+        delayed_rearm = payload(original[:18] + [bar(18, 17, 8.5), bar(19, 19, 9)])
+        changed = client.post(route, json=delayed_rearm, headers=headers).json()
+        assert changed["input_sha256"] != report["input_sha256"]
+        assert not changed["added"] and not changed["removed"]
+        diff, = changed["changed"]
+        assert diff["fields"] == ["rearm_open_ms"]
+        assert diff["baseline"]["rearm_open_ms"] == 17 * MINUTE_MS
+        assert diff["variant"]["rearm_open_ms"] == 18 * MINUTE_MS
+
+        shifted["candles"][-1]["closed"] = False
+        assert client.post(route, json=shifted, headers=headers).status_code == 422

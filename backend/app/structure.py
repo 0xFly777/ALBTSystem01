@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from .channel_patterns import ChannelCounter
 from .double_turn import DoubleTurnCounter
-from .entry_count import EntryCounter
+from .entry_count import PATTERN_VERSION, EntryCounter, EntryRule
 from .market import Candle, MarketRepository
 from .market_query import InstrumentQuery, Interval
 from .range_break import RangeBreakCounter
@@ -37,7 +37,7 @@ def classify(swings: list[dict]) -> tuple[str, str, dict | None]:
     return "unclear", "mixed_swings", None
 
 
-def analyze(rows: Sequence[Candle]) -> dict:
+def analyze(rows: Sequence[Candle], *, entry_rule: EntryRule = PATTERN_VERSION) -> dict:
     # A gap ends the preceding context. Never compare windows across missing bars.
     continuous: list[Candle] = []
     for row in rows:
@@ -50,7 +50,7 @@ def analyze(rows: Sequence[Candle]) -> dict:
     swings: list[dict] = []
     candidates: list[dict] = []
     evidence: dict[str, list[dict]] = {"high": [], "low": []}
-    counter = EntryCounter()
+    counter = EntryCounter(entry_rule)
     range_breaks: list[dict] = []
     breakout_counter = RangeBreakCounter()
     double_turn = DoubleTurnCounter()

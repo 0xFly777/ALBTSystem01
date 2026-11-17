@@ -22,6 +22,7 @@ from .hyperliquid import MarketCollector
 from .market import MarketRepository
 from .market_api import router as market_api
 from .replay import ReplayStore, router as replay_api
+from .rule_comparison import router as rule_comparison_api
 from .security import is_local_request, require_session
 from .structure import router as structure_api
 
@@ -166,6 +167,7 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
     application.include_router(market_api)
     application.include_router(replay_api)
     application.include_router(structure_api)
+    application.include_router(rule_comparison_api)
     dist = frontend_dist.resolve()
 
     @application.api_route("/{resource:path}", methods=["GET", "HEAD"], include_in_schema=False)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a frozen-candle comparison for the H2/L2 baseline and strict rearm variant with versioned evidence diffs.
+
 - Added a browser-local experiment run registry with version-and-fingerprint deduplication, research conclusions and byte-preserving report export.
 
 - Added the Research Lab offline experiment workspace with frozen JSON inputs, SHA-256 fingerprints and deterministic period reports.

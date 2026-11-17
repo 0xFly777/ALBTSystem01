@@ -186,6 +186,18 @@ export interface MarketCandles {
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 
+export interface EntryRuleReport {
+  schema_version: 'research-entry-rule-comparison-v1'
+  input_sha256: string
+  sample: { instrument: string; interval: MarketInterval; clock_ms: number; window_start_ms: number; window_end_ms: number; bar_count: number }
+  baseline: { rule_version: string; candidate_count: number }
+  variant: { rule_version: string; candidate_count: number }
+  added: EntryCandidate[]
+  removed: EntryCandidate[]
+  changed: { fields: string[]; baseline: EntryCandidate; variant: EntryCandidate }[]
+  unchanged_count: number
+}
+
 export interface ReplayFrame extends MarketCandles {
   id: string
   step: number
@@ -241,6 +253,8 @@ export function createSystemApi(request: typeof fetch = fetch) {
   }
 
   return {
+    compareEntryRules: (input: { instrument: string; interval: MarketInterval; clock_ms: number; candles: MarketCandle[] }) =>
+      authorized<EntryRuleReport>('/research/entry-rule-comparison', 'POST', input),
     createReplay: (selection: { instrument: string; interval: MarketInterval }, signal?: AbortSignal) =>
       authorized<ReplayFrame>('/market/replay', 'POST', selection, signal),
     replayStep: (id: string, step: number, signal?: AbortSignal) =>

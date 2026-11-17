@@ -26,7 +26,7 @@ export const aboutAlbt = {
           '行情终端 · 提供测试网公开行情缓存、合约搜索、多图、指标、候选标注和逐根回放。行情收集由启动参数启用；回放使用会话开始时冻结的最多 500 根已收盘缓存，历史修订以本地留存为准。',
           '阿布价格行为 · 查看波段、趋势与区间证据。图表支持 H1/H2/L1/L2、突破与失败突破、双顶双底、楔形和旗形。形态与评分规则会按版本迭代。',
           '案例归档 · 导入回放 JSON，查看两项评分和已揭示结果，保存备注与标签、做筛选统计、备份与恢复。统计支持按快照和按候选计数、规则版本对照、UTC 日期筛选、研究期与验证期分组、可复现实验配置和固定窗口 MFE/MAE。',
-          '研究实验室 · 用冻结的归档备份和实验配置运行离线分期统计，输出含输入 SHA-256、样本标识和规则版本的版本化报告。可在本地运行登记查看历史原报告并保存研究结论。策略中心与回测中心仍是导航或状态入口。',
+          '研究实验室 · 用冻结的归档备份和实验配置运行离线分期统计，输出含输入 SHA-256、样本标识和规则版本的版本化报告。可在本地运行登记查看历史原报告并保存研究结论，也可用冻结行情并列运行 H2/L2 基线与严格变体。策略中心与回测中心仍是导航或状态入口。',
           'AI 智能分析、交易中心与风险中心 · 当前提供配置、状态或预留入口。未来 AI 可协助解释案例；模拟和实盘订单执行、自动交易及风控执行链仍待建设。',
         ],
       },
@@ -43,7 +43,8 @@ export const aboutAlbt = {
       {
         title: '改进方向与近期更新',
         items: [
-          '下一步 · 用冻结行情对照规则输出，记录新增、消失或证据变化的候选，为离线回测准备可复核的输入。',
+          '下一步 · 在回测中心建立最小离线回测，明确入场、退出和成本假设，复核冻结样本上的交易轨迹。',
+          '2026-11-17 · 研究实验室新增 H2/L2 基线与严格重新准备变体的冻结行情对照。',
           '2026-11-17 · 研究实验室新增本地运行登记、人工结论及原样报告导出。',
           '2026-11-17 · 研究实验室上线离线实验台，可用冻结文件生成版本化分期报告。',
           '2026-11-17 · 完成案例归档阶段，可保存和交换实验配置，并在恢复同一归档后重算分期结果。',
@@ -83,7 +84,7 @@ export const aboutAlbt = {
           'Market Terminal provides public Testnet cache, instrument search, independent chart panes, indicators, candidate markers and bar-by-bar replay. Collection is opt-in and replay freezes up to 500 cached closed candles at session start using the revisions available locally.',
           'Price Action presents swings and trend or range evidence. Charts cover H1/H2/L1/L2, breakouts and failures, double turns, wedges and flags. Detection and scoring rules are versioned.',
           'Case Archive imports replay JSON and presents scores and visible outcomes. It supports notes, tags, filters, descriptive statistics, backup and restore. Statistics support two counting units, rule version comparison, UTC date filters, research and validation periods, reproducible experiment configurations, and fixed-window MFE/MAE.',
-          'Research Lab runs offline period statistics from frozen archive and configuration files, producing reports with input SHA-256, included snapshot IDs and rule versions. The local run registry keeps original reports and separate research conclusions. Strategy Center and Backtest Center provide navigation or status pages.',
+          'Research Lab runs offline period statistics from frozen archive and configuration files, producing reports with input SHA-256, included snapshot IDs and rule versions. The local registry keeps original reports and conclusions. Frozen candles can also be used to compare the H2/L2 baseline and strict variant. Strategy Center and Backtest Center provide navigation or status pages.',
           'AI Intelligence, Trading Center and Risk Center expose configuration, status or reserved pages. AI case analysis, order execution, automation and execution risk controls are planned capabilities.',
         ],
       },
@@ -100,7 +101,8 @@ export const aboutAlbt = {
       {
         title: 'Improvements and recent changes',
         items: [
-          'Next: compare candidate rule outputs on frozen candles to prepare reviewable inputs for offline backtesting.',
+          'Next: build a minimal offline backtest with explicit entry, exit and cost assumptions.',
+          '2026-11-17 · Added frozen-candle comparison for the H2/L2 baseline and strict rearm variant.',
           '2026-11-17 · Added a local run registry with research conclusions and original report export.',
           '2026-11-17 · Research Lab can generate a versioned period report from frozen input files.',
           '2026-11-17 · Completed the case archive milestone with portable experiment configurations and reproducible period summaries on the same archive.',

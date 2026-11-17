@@ -7,6 +7,16 @@ export const researchLabEn = {
   archiveHash: 'Archive SHA-256', configHash: 'Configuration SHA-256',
   counts: '{total} archived snapshots · {filtered} match the filters',
   download: 'Export experiment report JSON', samples: 'Included snapshot IDs',
+  entryComparison: {
+    title: 'Second-entry rule comparison (H2/L2)',
+    policy: 'The baseline rearms when the directional extreme retreats. The strict variant requires both candle extremes to retreat in pullback direction on the same closed bar.',
+    input: 'Frozen replay case JSON', run: 'Compare entry rules',
+    invalid: 'Could not compare rules. Check that the file is a replay case with valid closed candles.',
+    unavailable: 'Restart the local service to load the rule comparison endpoint.',
+    baseline: 'Baseline', variant: 'Strict variant', bars: '{count} bars',
+    added: 'Added candidates', removed: 'Removed candidates', changed: 'Changed evidence', unchanged: '{count} matched candidates with unchanged evidence.',
+    download: 'Export entry rule comparison JSON',
+  },
   registry: {
     title: 'Local run registry', import: 'Import an experiment report JSON', empty: 'No registered runs yet.',
     imported: 'Report registered in this browser.', duplicate: 'This report is already registered.',
@@ -27,6 +37,16 @@ export const researchLabZh: typeof researchLabEn = {
   archiveHash: '归档 SHA-256', configHash: '配置 SHA-256',
   counts: '归档 {total} 条快照 · {filtered} 条符合筛选',
   download: '导出实验报告 JSON', samples: '纳入统计的快照标识',
+  entryComparison: {
+    title: '二次入场规则对照（H2/L2）',
+    policy: '基线在进攻侧极值回退时重新准备。严格版要求同一根已收盘 K 线的高低点都向回调方向移动。',
+    input: '冻结回放案例 JSON', run: '运行入场规则对照',
+    invalid: '无法对照规则，请确认文件是包含有效已收盘 K 线的回放案例。',
+    unavailable: '请重启本地服务以加载规则对照接口。',
+    baseline: '基线', variant: '严格版', bars: '{count} 根 K 线',
+    added: '新增候选', removed: '消失候选', changed: '证据变化', unchanged: '{count} 个匹配候选的证据一致。',
+    download: '导出入场规则对照 JSON',
+  },
   registry: {
     title: '本地运行登记', import: '导入实验报告 JSON', empty: '暂无已登记的运行。',
     imported: '报告已登记到当前浏览器。', duplicate: '此报告已登记。',
