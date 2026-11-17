@@ -33,7 +33,7 @@ class FrozenBar(BaseModel):
     closed: bool = Field(strict=True)
 
 
-class FrozenEntryComparison(BaseModel):
+class FrozenEntrySample(BaseModel):
     model_config = ConfigDict(extra="forbid")
     instrument: str = Field(min_length=1, max_length=96, pattern=r"^[a-zA-Z0-9_:@.+/-]+$")
     interval: Interval
@@ -41,7 +41,7 @@ class FrozenEntryComparison(BaseModel):
     candles: list[FrozenBar] = Field(min_length=1, max_length=500)
 
 
-def frozen_segments(selection: FrozenEntryComparison) -> list[list[Candle]]:
+def frozen_segments(selection: FrozenEntrySample) -> list[list[Candle]]:
     segments: list[list[Candle]] = []
     previous: Candle | None = None
     latest_observed = 0
@@ -74,8 +74,25 @@ def second_entries(segments: list[list[Candle]], version: EntryRule) -> dict[tup
     }
 
 
+def frozen_metadata(selection: FrozenEntrySample, segments: list[list[Candle]]) -> dict:
+    candles = [row.as_dict() for segment in segments for row in segment]
+    frozen = {
+        "instrument": selection.instrument, "interval": selection.interval,
+        "clock_ms": selection.clock_ms, "candles": candles,
+    }
+    canonical = json.dumps(frozen, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    return {
+        "input_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        "input_encoding": "normalized-candles-json-v1",
+        "sample": {
+            "instrument": selection.instrument, "interval": selection.interval, "clock_ms": selection.clock_ms,
+            "window_start_ms": candles[0]["open_ms"], "window_end_ms": candles[-1]["end_ms"],
+            "bar_count": len(candles), "continuous_segment_count": len(segments),
+        },
+    }
+
 @router.post("/entry-rule-comparison")
-def compare_entries(selection: FrozenEntryComparison) -> dict:
+def compare_entries(selection: FrozenEntrySample) -> dict:
     try:
         segments = frozen_segments(selection)
     except ValueError as exc:
@@ -96,22 +113,10 @@ def compare_entries(selection: FrozenEntryComparison) -> dict:
         else:
             unchanged += 1
 
-    candles = [row.as_dict() for segment in segments for row in segment]
-    frozen = {
-        "instrument": selection.instrument, "interval": selection.interval,
-        "clock_ms": selection.clock_ms, "candles": candles,
-    }
-    canonical = json.dumps(frozen, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
     return {
         "schema_version": "research-entry-rule-comparison-v1",
         "pattern": "trend_pullback_second_entry",
-        "input_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
-        "input_encoding": "normalized-candles-json-v1",
-        "sample": {
-            "instrument": selection.instrument, "interval": selection.interval, "clock_ms": selection.clock_ms,
-            "window_start_ms": candles[0]["open_ms"], "window_end_ms": candles[-1]["end_ms"],
-            "bar_count": len(candles), "continuous_segment_count": len(segments),
-        },
+        **frozen_metadata(selection, segments),
         "identity_fields": ["open_ms", "code"],
         "baseline": {"rule_version": PATTERN_VERSION, "candidate_count": len(baseline)},
         "variant": {"rule_version": STRICT_REARM_VERSION, "candidate_count": len(variant)},

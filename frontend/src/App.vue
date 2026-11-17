@@ -11,6 +11,7 @@ import ModuleStatus from './ModuleStatus.vue'
 import { detachedChartHash, readDetachedChart, type ChartSelection } from './chartRoute'
 
 const MarketTerminal = defineAsyncComponent(() => import('./MarketTerminal.vue'))
+const EntryBacktest = defineAsyncComponent(() => import('./EntryBacktest.vue'))
 const ResearchLab = defineAsyncComponent(() => import('./ResearchLab.vue'))
 const CaseArchive = defineAsyncComponent(() => import('./CaseArchive.vue'))
 const UsageCenter = defineAsyncComponent(() => import('./UsageCenter.vue'))
@@ -108,6 +109,7 @@ onUnmounted(() => {
         :section="active.section" :config="config" :info="info" :status="status"
         :health="health" :loading="loading" :save="save" @refresh="refresh" @preview-theme="theme = $event" />
       <MarketTerminal v-else-if="active.module === 'market'" />
+      <EntryBacktest v-else-if="active.module === 'backtests'" />
       <ResearchLab v-else-if="active.module === 'lab'" />
       <CaseArchive v-else-if="active.module === 'cases'" />
       <UsageCenter v-else-if="active.module === 'usage'" :version="info?.version" />

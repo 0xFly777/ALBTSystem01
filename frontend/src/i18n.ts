@@ -1,4 +1,5 @@
 import { structureEn, structureZh } from './structureMessages'
+import { entryBacktestEn, entryBacktestZh } from './backtestMessages'
 import { researchLabEn, researchLabZh } from './researchLabMessages'
 import { casesEn, casesZh } from './caseMessages'
 import { replayEn, replayZh } from './replayMessages'
@@ -79,6 +80,7 @@ const en = {
   replay: replayEn,
   cases: casesEn,
   researchLab: researchLabEn,
+  entryBacktest: entryBacktestEn,
   chartLayout: chartLayoutEn,
   chartPane: {
     title: 'Candlestick chart',
@@ -114,7 +116,6 @@ const en = {
     priceAction: 'Abu price action analysis is in development.',
     intelligence: 'No AI model is configured.',
     strategies: 'No strategies are available.',
-    backtests: 'No backtests have been run.',
     trading: 'Order execution is unavailable.',
     risk: 'Risk monitoring is in development.',
   },
@@ -203,6 +204,7 @@ const zh: Messages = {
   replay: replayZh,
   cases: casesZh,
   researchLab: researchLabZh,
+  entryBacktest: entryBacktestZh,
   chartLayout: chartLayoutZh,
   chartPane: {
     title: 'K 线图',
@@ -238,7 +240,6 @@ const zh: Messages = {
     priceAction: '阿布价格行为分析正在开发中。',
     intelligence: '尚未配置 AI 模型。',
     strategies: '暂无策略。',
-    backtests: '尚无已运行的回测。',
     trading: '当前不提供订单执行。',
     risk: '风险监控正在开发中。',
   },

@@ -11,7 +11,6 @@ const { t } = useI18n()
 const destinations: Partial<Record<Module, { route: string; label: string }>> = {
   intelligence: { route: '#/settings/providers', label: 'sections.providers' },
   strategies: { route: '#/priceAction', label: 'modules.priceAction' },
-  backtests: { route: '#/market', label: 'modules.market' },
   trading: { route: '#/settings/modes', label: 'sections.modes' },
   risk: { route: '#/settings/limits', label: 'sections.limits' },
 }

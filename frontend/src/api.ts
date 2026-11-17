@@ -186,6 +186,44 @@ export interface MarketCandles {
   gaps: { start_ms: number; end_ms: number; missing: number }[]
 }
 
+export interface FrozenEntryInput {
+  instrument: string
+  interval: MarketInterval
+  clock_ms: number
+  candles: MarketCandle[]
+}
+
+interface BacktestFill {
+  fill_ms: number
+  notice_ms: number
+  reference_price: string
+  fill_price: string
+}
+
+interface EntryBacktestRun {
+  rule_version: string
+  candidate_count: number
+  completed_count: number
+  skipped_count: number
+  positive_net_count: number
+  gross_pnl: string
+  fees: string
+  slippage_cost: string
+  net_pnl: string
+  trades: { candidate: EntryCandidate; direction: 'long' | 'short'; entry: BacktestFill; exit: BacktestFill;
+    gross_pnl: string; fees: string; slippage_cost: string; net_pnl: string }[]
+  skipped: { candidate: EntryCandidate; reason: 'no_eligible_entry' | 'incomplete_exit_window' }[]
+}
+
+export interface EntryBacktestReport {
+  schema_version: 'research-entry-backtest-v1'
+  input_sha256: string
+  sample: EntryRuleReport['sample']
+  execution_policy: Record<string, string | number>
+  baseline: EntryBacktestRun
+  variant: EntryBacktestRun
+}
+
 export interface EntryRuleReport {
   schema_version: 'research-entry-rule-comparison-v1'
   input_sha256: string
@@ -253,7 +291,9 @@ export function createSystemApi(request: typeof fetch = fetch) {
   }
 
   return {
-    compareEntryRules: (input: { instrument: string; interval: MarketInterval; clock_ms: number; candles: MarketCandle[] }) =>
+    runEntryBacktest: (input: FrozenEntryInput) =>
+      authorized<EntryBacktestReport>('/research/entry-backtest', 'POST', input),
+    compareEntryRules: (input: FrozenEntryInput) =>
       authorized<EntryRuleReport>('/research/entry-rule-comparison', 'POST', input),
     createReplay: (selection: { instrument: string; interval: MarketInterval }, signal?: AbortSignal) =>
       authorized<ReplayFrame>('/market/replay', 'POST', selection, signal),

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
+from .backtest import router as backtest_api
 from .config import APP_NAME, APP_VERSION, FRONTEND_DIST, SafetyStatus, Settings, SettingsPatch, resolve_data_dir, validate_data_dir
 from .database import Database
 from .hyperliquid import MarketCollector
@@ -168,6 +169,7 @@ def create_app(data_dir: Path | None = None, frontend_dist: Path = FRONTEND_DIST
     application.include_router(replay_api)
     application.include_router(structure_api)
     application.include_router(rule_comparison_api)
+    application.include_router(backtest_api)
     dist = frontend_dist.resolve()
 
     @application.api_route("/{resource:path}", methods=["GET", "HEAD"], include_in_schema=False)

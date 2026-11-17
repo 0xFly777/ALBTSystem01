@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { createSystemApi, type EntryRuleReport, type MarketCandle } from './api'
-import { readCase } from './caseArchive'
+import { createSystemApi, type EntryRuleReport } from './api'
+import { readFrozenCase } from './frozenCase'
 import { downloadJson } from './downloadJson'
 
 const { t, d } = useI18n()
@@ -26,12 +26,7 @@ async function compare() {
   failure.value = undefined
   report.value = undefined
   try {
-    if (input.value.size > 2_000_000) throw new Error('input size')
-    const row = readCase(JSON.parse(await input.value.text()))
-    const replay = row.record.replay as { clock_ms: number; candles: MarketCandle[] }
-    report.value = await api.compareEntryRules({
-      instrument: row.instrument, interval: row.interval, clock_ms: replay.clock_ms, candles: replay.candles,
-    })
+    report.value = await api.compareEntryRules(await readFrozenCase(input.value))
   } catch (error) {
     failure.value = error instanceof Error && error.message === '404' ? 'unavailable' : 'invalid'
   } finally {

@@ -71,6 +71,15 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'research',
+        title: 'H2/L2 离线回测',
+        route: '#/backtests',
+        steps: [
+          '从历史回放导出候选 JSON，在「回测中心」选择同一文件并运行。页面会在同一冻结样本上比较基线与严格版。',
+          '核对入场、退出成交与通知时间、跳过原因以及扣除手续费和滑点后的净损益。报告记录固定 10 根持有窗、单笔 1 单位和逐笔轨迹。每个候选独立计算，可重叠。',
+        ],
+      },
+      {
         category: 'system',
         title: '系统设置与运行注意事项',
         route: '#/settings/language',
@@ -153,6 +162,15 @@ export const usageGuides = {
           'Verify the SHA-256 inputs, counting unit, included snapshots and rule versions. Keep the report JSON with both inputs. The same files produce the same report.',
           'For H2/L2 rule comparison, import a replay candidate JSON. The strict variant requires both candle extremes to move in the pullback direction. Review added, removed and changed cases and download the comparison report.',
           'Import a report in Local run registry. Open a run to view or download its original JSON and save a separate research conclusion. The same version and two input fingerprints register once. Conclusions are stored in the current browser.',
+        ],
+      },
+      {
+        category: 'research',
+        title: 'Offline H2/L2 backtest',
+        route: '#/backtests',
+        steps: [
+          'Export a replay candidate JSON and select it in Backtest Center. The baseline and strict variant run on the same frozen candles.',
+          'Check fill and notice times, skip reasons and net P&L after fees and slippage. The report records the fixed ten-candle holding horizon, one-unit sizing and each trade. Candidate trades are independent and may overlap.',
         ],
       },
       {

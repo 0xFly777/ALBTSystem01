@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a fixed-horizon offline H2/L2 backtest with deterministic fills, notices, trading costs and trade-level JSON export.
+
 - Added a frozen-candle comparison for the H2/L2 baseline and strict rearm variant with versioned evidence diffs.
 
 - Added a browser-local experiment run registry with version-and-fingerprint deduplication, research conclusions and byte-preserving report export.

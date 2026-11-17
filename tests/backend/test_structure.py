@@ -1,3 +1,5 @@
+from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -433,3 +435,44 @@ def test_strict_rearm_comparison_is_reproducible_and_versioned(tmp_path, bearish
 
         shifted["candles"][-1]["closed"] = False
         assert client.post(route, json=shifted, headers=headers).status_code == 422
+
+
+
+@pytest.mark.parametrize(("bearish", "direction"), [(False, "long"), (True, "short")])
+def test_fixed_horizon_backtest_models_availability_and_costs(tmp_path, bearish, direction):
+    bars = entry_bars(bearish)
+    bars[-1] = replace(bars[-1], observed_ms=21 * MINUTE_MS + 1)
+    bars += [candle(index) for index in range(19, 33)]
+    route = "/api/v1/research/entry-backtest"
+
+    def payload(rows):
+        return {"instrument": SYMBOL, "interval": "1m", "clock_ms": max(row.observed_ms for row in rows),
+                "candles": [row.as_dict() for row in rows]}
+
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        request = payload(bars)
+        assert client.post(route, json=request).status_code == 401
+        auth = {"Authorization": f"Bearer {client.get('/api/v1/session').json()['token']}"}
+        result = client.post(route, json=request, headers=auth)
+        assert result.status_code == 200
+        assert result.content == client.post(route, json=request, headers=auth).content
+        report = result.json()
+        comparison = client.post("/api/v1/research/entry-rule-comparison", json=request, headers=auth).json()
+        assert comparison["input_sha256"] == report["input_sha256"]
+        assert comparison["baseline"]["candidate_count"] == report["baseline"]["candidate_count"]
+        assert report["variant"]["completed_count"] == 0
+        trade, = report["baseline"]["trades"]
+        assert trade["direction"] == direction
+        assert trade["entry"]["fill_ms"] == 22 * MINUTE_MS
+        assert trade["entry"]["notice_ms"] == 23 * MINUTE_MS
+        assert trade["exit"]["fill_ms"] == 32 * MINUTE_MS
+        assert trade["exit"]["notice_ms"] == 32 * MINUTE_MS
+        assert Decimal(trade["fees"]) == Decimal("0.015")
+        assert Decimal(trade["slippage_cost"]) == Decimal("0.006")
+        assert Decimal(trade["net_pnl"]) == Decimal("-0.021")
+
+        for prefix, reason in [(bars[:22], "no_eligible_entry"), (bars[:31], "incomplete_exit_window"),
+                               (bars[:23] + bars[24:], "incomplete_exit_window")]:
+            incomplete = client.post(route, json=payload(prefix), headers=auth).json()["baseline"]
+            assert incomplete["trades"] == []
+            assert incomplete["skipped"][0]["reason"] == reason
