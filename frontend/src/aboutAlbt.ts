@@ -4,7 +4,7 @@ export const aboutAlbt = {
   'zh-CN': {
     title: '关于 ALBT',
     release: '开发版 {version}',
-    stage: '当前阶段：价格行为研究与案例归档',
+    stage: '当前阶段：价格行为研究与可复现离线实验',
     updated: '最近更新 {date}',
     intro: 'ALBTSystem 是本地运行的价格行为研究工作台。当前版本把 Hyperliquid Testnet 公共行情、收盘结构识别、逐根回放和可复查的案例放在同一套流程里。策略验证、AI 研究和交易执行是后续建设方向。',
     start: '打开行情终端',
@@ -26,7 +26,7 @@ export const aboutAlbt = {
           '行情终端 · 提供测试网公开行情缓存、合约搜索、多图、指标、候选标注和逐根回放。行情收集由启动参数启用；回放使用会话开始时冻结的最多 500 根已收盘缓存，历史修订以本地留存为准。',
           '阿布价格行为 · 查看波段、趋势与区间证据。图表支持 H1/H2/L1/L2、突破与失败突破、双顶双底、楔形和旗形。形态与评分规则会按版本迭代。',
           '案例归档 · 导入回放 JSON，查看两项评分和已揭示结果，保存备注与标签、做筛选统计、备份与恢复。统计支持按快照和按候选计数、规则版本对照、UTC 日期筛选、研究期与验证期分组、可复现实验配置和固定窗口 MFE/MAE。',
-          '策略中心、回测中心与价格行为研究实验室 · 当前提供导航或状态入口。后续计划将归档证据转为版本化规则与实验，支持样本外检验和可复现回测。',
+          '研究实验室 · 用冻结的归档备份和实验配置运行离线分期统计，输出含输入 SHA-256、样本标识和规则版本的版本化报告。策略中心与回测中心仍是导航或状态入口。',
           'AI 智能分析、交易中心与风险中心 · 当前提供配置、状态或预留入口。未来 AI 可协助解释案例；模拟和实盘订单执行、自动交易及风控执行链仍待建设。',
         ],
       },
@@ -43,7 +43,8 @@ export const aboutAlbt = {
       {
         title: '改进方向与近期更新',
         items: [
-          '下一步 · 在价格行为研究实验室建立离线实验台，用冻结样本对照规则版本并记录可复现的运行结果。',
+          '下一步 · 为离线实验增加本地运行登记，保留输入指纹、报告版本和研究结论，便于复核历史运行。',
+          '2026-11-17 · 研究实验室上线离线实验台，可用冻结文件生成版本化分期报告。',
           '2026-11-17 · 完成案例归档阶段，可保存和交换实验配置，并在恢复同一归档后重算分期结果。',
           '2026-11-17 · 增加候选日期筛选和研究期、验证期对照。两期只纳入各自期末前已收盘的回放窗口。',
           '2026-11-17 · 案例归档新增规则版本筛选、并列对照和汇总 JSON。',
@@ -59,7 +60,7 @@ export const aboutAlbt = {
   en: {
     title: 'About ALBT',
     release: 'Development build {version}',
-    stage: 'Current stage: price action research and case archiving',
+    stage: 'Current stage: price action research and reproducible offline experiments',
     updated: 'Updated {date}',
     intro: 'ALBTSystem is a local price action research workspace. The current build connects public Hyperliquid Testnet data, closed-candle structure, bar-by-bar replay and reviewable cases. Strategy validation, AI research and trade execution are planned.',
     start: 'Open Market Terminal',
@@ -81,7 +82,7 @@ export const aboutAlbt = {
           'Market Terminal provides public Testnet cache, instrument search, independent chart panes, indicators, candidate markers and bar-by-bar replay. Collection is opt-in and replay freezes up to 500 cached closed candles at session start using the revisions available locally.',
           'Price Action presents swings and trend or range evidence. Charts cover H1/H2/L1/L2, breakouts and failures, double turns, wedges and flags. Detection and scoring rules are versioned.',
           'Case Archive imports replay JSON and presents scores and visible outcomes. It supports notes, tags, filters, descriptive statistics, backup and restore. Statistics support two counting units, rule version comparison, UTC date filters, research and validation periods, reproducible experiment configurations, and fixed-window MFE/MAE.',
-          'Strategy Center, Backtest Center and Price Action Lab have navigation or status pages. Plans include versioned rules, reproducible experiments, out-of-sample validation and backtesting.',
+          'Research Lab runs offline period statistics from frozen archive and configuration files, producing reports with input SHA-256, included snapshot IDs and rule versions. Strategy Center and Backtest Center provide navigation or status pages.',
           'AI Intelligence, Trading Center and Risk Center expose configuration, status or reserved pages. AI case analysis, order execution, automation and execution risk controls are planned capabilities.',
         ],
       },
@@ -98,7 +99,8 @@ export const aboutAlbt = {
       {
         title: 'Improvements and recent changes',
         items: [
-          'Next: add an offline experiment workspace in Price Action Lab to compare rules on frozen samples and record reproducible runs.',
+          'Next: add a local experiment registry for input fingerprints, report versions and research conclusions.',
+          '2026-11-17 · Research Lab can generate a versioned period report from frozen input files.',
           '2026-11-17 · Completed the case archive milestone with portable experiment configurations and reproducible period summaries on the same archive.',
           '2026-11-17 · Added candidate date filters and research/validation comparisons with period-end candle cutoffs.',
           '2026-11-17 · Added rule version filters, side-by-side comparisons and comparison JSON.',

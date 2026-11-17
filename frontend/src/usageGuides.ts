@@ -60,6 +60,15 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'research',
+        title: '研究实验室',
+        route: '#/lab',
+        steps: [
+          '从案例归档导出归档备份和实验配置 JSON。在「策略研究 → 研究实验室」选择这两份文件，点击「运行实验」。',
+          '核对输入 SHA-256、统计口径、两期纳入样本和规则版本。导出实验报告 JSON，与原输入一起保存。同一对文件复跑时，报告内容一致。',
+        ],
+      },
+      {
         category: 'system',
         title: '系统设置与运行注意事项',
         route: '#/settings/language',
@@ -131,6 +140,15 @@ export const usageGuides = {
         steps: [
           'Select an instrument and interval to inspect the market structure based on closed candles.',
           'The swing table records the pivot time and confirmation time. Use the confirmation time when reviewing a replay.',
+        ],
+      },
+      {
+        category: 'research',
+        title: 'Research Lab',
+        route: '#/lab',
+        steps: [
+          'Export an archive backup and experiment configuration from Case Archive. Select both files in Research Lab and run the offline experiment.',
+          'Verify the SHA-256 inputs, counting unit, included snapshots and rule versions. Keep the report JSON with both inputs. The same files produce the same report.',
         ],
       },
       {

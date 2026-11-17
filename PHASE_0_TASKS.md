@@ -76,7 +76,7 @@ Codex 先只读检查：
 - Backtest Center
 - Trading Center
 - Risk Center
-- Price Action Lab
+- Research Lab / 研究实验室
 - System Settings
 
 生产构建由 FastAPI 同源提供，浏览器访问 `http://127.0.0.1:9058`。开发时 Vite 可用独立端口，代理 API 到 9058。

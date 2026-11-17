@@ -2,6 +2,12 @@ import type { ArchiveRow } from './archiveBackup'
 import { selectSamples, type SampleUnit } from './caseSampleUnit'
 import { summarizeRuleVersions } from './caseRuleComparison'
 
+export const periodPolicy = {
+  date_timezone: 'UTC',
+  candidate_time: 'open_ms',
+  require_snapshot_end_within_period: true,
+} as const
+
 export interface DateRange {
   start: string
   end: string
@@ -51,6 +57,7 @@ export function summarizePeriod(rows: readonly PeriodSample[], bounds: Bounds, u
     matching_snapshot_count: inPeriod.length,
     excluded_after_boundary_count: inPeriod.length - observable.length,
     sample_count: samples.length,
+    sample_ids: samples.map((row) => row.id).sort(),
     versions: summarizeRuleVersions(samples),
   }
 }

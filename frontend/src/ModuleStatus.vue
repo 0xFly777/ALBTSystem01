@@ -14,7 +14,6 @@ const destinations: Partial<Record<Module, { route: string; label: string }>> = 
   backtests: { route: '#/market', label: 'modules.market' },
   trading: { route: '#/settings/modes', label: 'sections.modes' },
   risk: { route: '#/settings/limits', label: 'sections.limits' },
-  lab: { route: '#/priceAction', label: 'modules.priceAction' },
 }
 const destination = computed(() => destinations[props.module])
 </script>

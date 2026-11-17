@@ -1,4 +1,5 @@
-import { casePeriods, dateBounds, type DateRange } from './casePeriods'
+import { casePeriods, dateBounds, withinDates, type DateRange } from './casePeriods'
+import type { ArchiveRow } from './archiveBackup'
 import type { SampleUnit } from './caseSampleUnit'
 
 export const experimentSchema = 'research-case-experiment-v1'
@@ -65,4 +66,15 @@ export function readExperiment(value: unknown) {
         bounds.end_exclusive_ms !== document.utc_bounds[key].end_exclusive_ms) throw new Error('experiment bounds')
   }
   return document
+}
+
+
+export function filterExperimentCases(rows: readonly ArchiveRow[], state: ExperimentState) {
+  const bounds = dateBounds(state.candidateDates)
+  if (!bounds) return []
+  return rows.filter((row) =>
+    withinDates(row.open, bounds) &&
+    experimentFilterKeys.every((key) => !state.filters[key] || row[key] === state.filters[key]) &&
+    state.tags.every((tag) => row.annotation?.tags.includes(tag)),
+  ).sort((a, b) => b.open - a.open)
 }

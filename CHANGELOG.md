@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the Research Lab offline experiment workspace with frozen JSON inputs, SHA-256 fingerprints and deterministic period reports.
+
 - Completed the case archive milestone with named local experiment configurations, portable JSON and validated UTC bounds.
 
 - Added UTC candidate date filters and non-overlapping research/validation period summaries with snapshot cutoff validation and JSON export.

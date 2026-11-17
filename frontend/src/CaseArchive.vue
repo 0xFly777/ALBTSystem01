@@ -2,9 +2,9 @@
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CaseExperiments from './CaseExperiments.vue'
-import { experimentFilterKeys as filterKeys, type ExperimentState } from './caseExperiment'
+import { experimentFilterKeys as filterKeys, filterExperimentCases, type ExperimentState } from './caseExperiment'
 import CaseRuleTable from './CaseRuleTable.vue'
-import { casePeriods, dateBounds, summarizePeriod, withinDates } from './casePeriods'
+import { casePeriods, dateBounds, periodPolicy, summarizePeriod } from './casePeriods'
 import CaseRuleComparison from './CaseRuleComparison.vue'
 import { compareCaseRules } from './caseRuleComparison'
 import CaseStatistics from './CaseStatistics.vue'
@@ -72,12 +72,6 @@ function backup() {
 function options(key: typeof filterKeys[number]) {
   return [...new Set([filters[key], ...cases.value.map((row) => row[key])])].filter(Boolean).sort()
 }
-const visible = computed(() => cases.value
-  .filter((row) => filterKeys.every((key) => !filters[key] || row[key] === filters[key]))
-  .filter((row) => activeBounds.value && withinDates(row.open, activeBounds.value))
-  .filter((row) => chosenTags.value.every((tag) => row.annotation?.tags.includes(tag)))
-  .sort((a, b) => b.open - a.open))
-
 const sampleUnit = ref<SampleUnit>('archived_replay_snapshot')
 const experimentState = computed<ExperimentState>(() => ({
   filters: { ...filters },
@@ -86,6 +80,8 @@ const experimentState = computed<ExperimentState>(() => ({
   candidateDates: { ...dateRange },
   periods: { research: { ...ranges.research }, validation: { ...ranges.validation } },
 }))
+
+const visible = computed(() => filterExperimentCases(cases.value, experimentState.value))
 
 function loadExperiment(state: ExperimentState) {
   Object.assign(filters, state.filters)
@@ -142,7 +138,7 @@ function downloadPeriods() {
   downloadJson({
     schema_version: 'research-case-period-comparison-v1',
     ...exportMetadata(),
-    period_policy: { date_timezone: 'UTC', candidate_time: 'open_ms', require_snapshot_end_within_period: true },
+    period_policy: periodPolicy,
     periods: periodStats.value,
   }, 'albt-case-period-comparison.json')
 }

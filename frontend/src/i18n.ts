@@ -1,4 +1,5 @@
 import { structureEn, structureZh } from './structureMessages'
+import { researchLabEn, researchLabZh } from './researchLabMessages'
 import { casesEn, casesZh } from './caseMessages'
 import { replayEn, replayZh } from './replayMessages'
 import { createI18n } from 'vue-i18n'
@@ -18,7 +19,7 @@ const en = {
   modules: {
     dashboard: 'Dashboard', market: 'Market Terminal', priceAction: 'Abu Price Action',
     intelligence: 'AI Intelligence', strategies: 'Strategy Center', backtests: 'Backtest Center',
-    trading: 'Trading Center', risk: 'Risk Center', lab: 'Price Action Lab', settings: 'System Settings', usage: 'Usage Center', cases: 'Case Archive',
+    trading: 'Trading Center', risk: 'Risk Center', lab: 'Research Lab', settings: 'System Settings', usage: 'Usage Center', cases: 'Case Archive',
   },
   sections: {
     language: 'Language', appearance: 'Appearance', providers: 'AI Providers', agents: 'AI Agents',
@@ -77,6 +78,7 @@ const en = {
   structure: structureEn,
   replay: replayEn,
   cases: casesEn,
+  researchLab: researchLabEn,
   chartLayout: chartLayoutEn,
   chartPane: {
     title: 'Candlestick chart',
@@ -115,7 +117,6 @@ const en = {
     backtests: 'No backtests have been run.',
     trading: 'Order execution is unavailable.',
     risk: 'Risk monitoring is in development.',
-    lab: 'No price action research cases are available.',
   },
   sectionEmpty: {
     providers: 'No AI provider is configured. Secure credential storage is pending.',
@@ -143,7 +144,7 @@ const zh: Messages = {
   modules: {
     dashboard: '交易总览', market: '行情终端', priceAction: '阿布价格行为',
     intelligence: 'AI 智能分析', strategies: '策略中心', backtests: '回测中心',
-    trading: '交易中心', risk: '风险中心', lab: '价格行为研究实验室', settings: '系统设置', usage: '使用中心', cases: '案例归档',
+    trading: '交易中心', risk: '风险中心', lab: '研究实验室', settings: '系统设置', usage: '使用中心', cases: '案例归档',
   },
   sections: {
     language: '语言', appearance: '外观', providers: 'AI 模型供应商', agents: 'AI 智能体',
@@ -201,6 +202,7 @@ const zh: Messages = {
   structure: structureZh,
   replay: replayZh,
   cases: casesZh,
+  researchLab: researchLabZh,
   chartLayout: chartLayoutZh,
   chartPane: {
     title: 'K 线图',
@@ -239,7 +241,6 @@ const zh: Messages = {
     backtests: '尚无已运行的回测。',
     trading: '当前不提供订单执行。',
     risk: '风险监控正在开发中。',
-    lab: '暂无价格行为研究案例。',
   },
   sectionEmpty: {
     providers: '尚未配置 AI 模型供应商。安全凭据存储尚未实现。',

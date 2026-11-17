@@ -72,7 +72,7 @@ ALBTSystem 是一个本地运行的多市场 AI 交易研究与执行平台。�
 6. Backtest Center / 回测中心
 7. Trading Center / 交易中心
 8. Risk Center / 风险中心
-9. Price Action Lab / 价格行为研究实验室
+9. Research Lab / 研究实验室
 10. System Settings / 系统设置
 
 设置中心包含：
