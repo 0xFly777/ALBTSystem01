@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a browser-local case archive with validated replay JSON import and instrument, interval, pattern and outcome filters.
+
 - Extended replay case export to breakout, double turn and channel evidence with outcomes limited to the selected step.
 
 - Added versioned JSON export for a selected replay entry candidate and its revealed candle prefix.

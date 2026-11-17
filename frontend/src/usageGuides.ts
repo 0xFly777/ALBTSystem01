@@ -31,6 +31,14 @@ export const usageGuides = {
         ],
       },
       {
+        title: '案例归档',
+        route: '#/cases',
+        steps: [
+          '在「策略研究 → 案例归档」导入历史回放下载的 JSON，可一次选择多个文件。两种回放导出版本均受支持。',
+          '按合约、周期、形态和结果组合筛选。案例保存在当前浏览器，原始 JSON 可用于备份或转移。',
+        ],
+      },
+      {
         title: '阿布价格行为',
         route: '#/priceAction',
         steps: [
@@ -80,6 +88,14 @@ export const usageGuides = {
           'Open Market Terminal → Historical Replay, choose an instrument and interval, and start a new replay.',
           'Pause replay and select a candidate in its evidence card, then choose Export candidate JSON. Entry, breakout, failed breakout, double turn, wedge and flag cases include revealed candles, both scores and any outcome visible at that step.',
           'Step, play or use the progress slider. Charts, indicators and candidate evidence use the candles revealed at the current step.',
+        ],
+      },
+      {
+        title: 'Case archive',
+        route: '#/cases',
+        steps: [
+          'Open Research → Case Archive and import one or more JSON files downloaded from replay. Both export schemas are supported.',
+          'Combine instrument, interval, pattern and result filters. Cases are saved in this browser. Keep the original JSON files for backups or transfers.',
         ],
       },
       {

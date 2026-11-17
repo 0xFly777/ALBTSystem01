@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import { computed, reactive, ref, shallowRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { readCase } from './caseArchive'
+
+const { t, d } = useI18n()
+const storageKey = 'albt.caseArchive.v1'
+const cases = shallowRef<ReturnType<typeof readCase>[]>([])
+const storageError = ref(false)
+const busy = ref(false)
+const report = ref<{ added: number; rejected: number }>()
+const filters = reactive({ instrument: '', interval: '', pattern: '', result: '' })
+const filterKeys = ['instrument', 'interval', 'pattern', 'result'] as const
+
+try {
+  const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+  if (!Array.isArray(saved)) throw new Error('archive')
+  cases.value = saved.map(readCase)
+} catch {
+  storageError.value = true
+}
+
+function options(key: typeof filterKeys[number]) {
+  return [...new Set(cases.value.map((row) => row[key]))].sort()
+}
+const visible = computed(() => cases.value
+  .filter((row) => filterKeys.every((key) => !filters[key] || row[key] === filters[key]))
+  .sort((a, b) => b.open - a.open))
+
+async function importCases(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (!files.length || busy.value) return
+  busy.value = true
+  report.value = undefined
+  const next = new Map(cases.value.map((row) => [row.id, row]))
+  let rejected = 0
+  for (const file of files) {
+    try {
+      if (file.size > 2_000_000) throw new Error('size')
+      const row = readCase(JSON.parse(await file.text()))
+      next.set(row.id, row)
+    } catch {
+      rejected++
+    }
+  }
+  try {
+    if (rejected < files.length) {
+      const rows = [...next.values()]
+      localStorage.setItem(storageKey, JSON.stringify(rows.map((row) => row.record)))
+      report.value = { added: rows.length - cases.value.length, rejected }
+      cases.value = rows
+      storageError.value = false
+    } else {
+      report.value = { added: 0, rejected }
+    }
+  } catch {
+    storageError.value = true
+  } finally {
+    busy.value = false
+  }
+}
+
+function label(key: typeof filterKeys[number], value: string) {
+  if (key === 'result') return t('cases.results.' + value)
+  if (key === 'interval') return t('chartPane.intervals.' + value)
+  if (key === 'pattern' && value.length > 2) return t('cases.patterns.' + value)
+  return value
+}
+</script>
+
+<template>
+  <section class="panel case-archive">
+    <div class="archive-controls">
+      <label>{{ t('cases.import') }}
+        <input type="file" multiple accept=".json,application/json" :disabled="busy" @change="importCases" />
+      </label>
+      <label v-for="key in filterKeys" :key="key">{{ t('cases.' + key) }}
+        <select v-model="filters[key]">
+          <option value="">{{ t('cases.all') }}</option>
+          <option v-for="item in options(key)" :key="item" :value="item">{{ label(key, item) }}</option>
+        </select>
+      </label>
+    </div>
+    <p v-if="storageError" role="alert">{{ t('cases.storageError') }}</p>
+    <p v-if="report" role="status">{{ t('cases.importReport', report) }}</p>
+    <p v-if="!visible.length">{{ t(cases.length ? 'cases.noMatches' : 'cases.empty') }}</p>
+    <div v-else class="archive-table">
+      <table>
+        <thead><tr>
+          <th v-for="key in filterKeys" :key="key" scope="col">{{ t('cases.' + key) }}</th>
+          <th scope="col">{{ t('cases.open') }} (UTC)</th>
+        </tr></thead>
+        <tbody><tr v-for="row in visible" :key="row.id">
+          <td v-for="key in filterKeys" :key="key">{{ label(key, row[key]) }}</td>
+          <td>{{ d(new Date(row.open), { dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC' }) }}</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.case-archive { padding: 16px; }
+.archive-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.archive-controls label { display: grid; gap: 4px; min-width: 0; }
+.archive-controls input { max-width: 100%; }
+.archive-table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: start; white-space: nowrap; }
+</style>
