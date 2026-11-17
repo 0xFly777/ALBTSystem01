@@ -2,6 +2,7 @@
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CaseStatistics from './CaseStatistics.vue'
+import { excursionPolicy } from './caseExcursion'
 import { summarizeCases } from './caseStatistics'
 import CaseDetail from './CaseDetail.vue'
 import { archiveDocument, mergeArchive, readAnnotation, readArchive, type ArchiveRow, type CaseAnnotation } from './archiveBackup'
@@ -72,6 +73,7 @@ function downloadStatistics() {
   downloadJson({
     schema_version: 'research-case-statistics-v1',
     sample_unit: 'archived_replay_snapshot',
+    excursion_policy: excursionPolicy,
     filters: { ...filters, tags: [...chosenTags.value].sort() },
     ...statistics.value,
   }, 'albt-case-statistics.json')

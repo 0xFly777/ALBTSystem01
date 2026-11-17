@@ -1,6 +1,6 @@
 import type { ArchiveRow } from './archiveBackup'
 
-type Sample = Pick<ArchiveRow, 'pattern' | 'result' | 'evidence'>
+type Sample = Pick<ArchiveRow, 'pattern' | 'result' | 'evidence'> & Partial<Pick<ArchiveRow, 'excursion'>>
 
 const scoreBands = [
   { min: 0, max: 19 }, { min: 20, max: 39 }, { min: 40, max: 59 },
@@ -24,8 +24,17 @@ function distribution(rows: readonly Sample[], key: 'signal_bar_quality' | 'cont
 }
 
 function describe(rows: readonly Sample[]) {
+  const complete = rows.flatMap(({ excursion }) => excursion?.status === 'complete' ? [excursion] : [])
+  const mean = (key: 'mfe_percent' | 'mae_percent') =>
+    complete.length ? complete.reduce((sum, sample) => sum + sample[key] / complete.length, 0) : null
   return {
     sample_count: rows.length,
+    excursion: {
+      calculated_count: complete.length,
+      unavailable_count: rows.length - complete.length,
+      mean_mfe_percent: mean('mfe_percent'),
+      mean_mae_percent: mean('mae_percent'),
+    },
     without_outcome_count: rows.filter((row) => row.result === 'pending').length,
     signal_bar_quality: distribution(rows, 'signal_bar_quality'),
     context_score: distribution(rows, 'context_score'),

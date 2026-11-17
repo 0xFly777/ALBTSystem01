@@ -1,4 +1,6 @@
 import { marketIntervals } from './api'
+import { intervalMs } from './candleData'
+import { measureExcursion } from './caseExcursion'
 
 type Fields = Record<string, unknown>
 const entries = ['H1', 'H2', 'L1', 'L2']
@@ -27,8 +29,8 @@ export function readCase(value: unknown) {
   const entry = schema === 'replay-entry-case-v1'
   if ((!entry && schema !== 'replay-pattern-case-v1') || !(entry ? entries : patterns).includes(pattern)) throw new Error('schema')
   const instrument = text(record.instrument)
-  const interval = text(record.interval)
-  if (!marketIntervals.some((item) => item === interval)) throw new Error('interval')
+  const interval = marketIntervals.find((item) => item === record.interval)
+  if (!interval) throw new Error('interval')
   const rule = text(record.rule_version)
   const open = time(record.candidate_open_ms)
   const available = time(record.available_ms)
@@ -48,6 +50,7 @@ export function readCase(value: unknown) {
     if (time(score.score) > 100) throw new Error('score')
   }
   const bars = new Map<number, number>()
+  const observations: Parameters<typeof measureExcursion>[0][number][] = []
   let previousEnd = start
   let latestAvailable = 0
   let segmentAvailable = 0
@@ -58,14 +61,17 @@ export function readCase(value: unknown) {
     const known = Math.max(closed, time(bar.observed_ms))
     if (bar.closed !== true || opened < previousEnd || closed <= opened || known > clock ||
         (index === 0 && opened !== start)) throw new Error('window')
-    for (const key of ['open', 'high', 'low', 'close', 'volume']) text(bar[key])
+    text(bar.open)
+    text(bar.volume)
+    observations.push({ open: opened, end: closed, close: text(bar.close), high: text(bar.high), low: text(bar.low) })
     latestAvailable = Math.max(latestAvailable, known)
     segmentAvailable = opened === previousEnd ? Math.max(segmentAvailable, known) : known
     bars.set(opened, segmentAvailable)
     previousEnd = closed
   }
   if (previousEnd !== end || latestAvailable !== clock || bars.get(open) !== available) throw new Error('window')
-  const signal = time(fields(evidence.signal_bar_quality).open_ms)
+  const quality = fields(evidence.signal_bar_quality)
+  const signal = time(quality.open_ms)
   const signalTime = bars.get(signal)
   if (signal > open || signalTime === undefined || signalTime > available) throw new Error('signal')
   const range = pattern === 'breakout' || pattern === 'failed_breakout'
@@ -114,5 +120,6 @@ export function readCase(value: unknown) {
              (evidence.state !== undefined && evidence.state !== 'candidate') ||
              (entry && record.outcome != null) || pattern === 'failed_breakout' || (!entry && !range && evidence.outcome_available_ms !== null)) throw new Error('outcome')
   const id = JSON.stringify([schema, instrument, interval, pattern, open, start, end, clock])
-  return { id, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
+  const excursion = measureExcursion(observations, open, intervalMs[interval], quality.direction)
+  return { excursion, id, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
 }

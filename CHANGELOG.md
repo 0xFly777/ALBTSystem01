@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added fixed-window MFE/MAE for archived replay cases and filtered statistics, including availability counts.
+
 - Added filtered replay-case summaries by pattern and outcome, with two score distributions and a versioned aggregate JSON export.
 
 - Added all-tags filtering and versioned case archive backup and restore, preserving conflicting local annotations.

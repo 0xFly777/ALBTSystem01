@@ -3,11 +3,12 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CandidateContextScore, SignalBarQuality } from './api'
 import type { ArchiveRow, CaseAnnotation } from './archiveBackup'
+import { excursionPolicy } from './caseExcursion'
 import CandidateScores from './CandidateScores.vue'
 
 const props = defineProps<{ row: ArchiveRow; saveAnnotation: (id: string, annotation: CaseAnnotation) => boolean; patternLabel: string; intervalLabel: string }>()
 defineEmits<{ close: [] }>()
-const { t, d } = useI18n()
+const { t, d, n } = useI18n()
 const notes = ref('')
 const tags = ref('')
 const status = ref<'saved' | 'error'>()
@@ -42,6 +43,21 @@ function save() {
         <dt>{{ t('cases.outcomeAvailable') }}</dt><dd>{{ utc(row.outcome.available) }}</dd>
       </template>
       <CandidateScores :quality="quality" :context-score="context" />
+    </dl>
+    <h3>{{ t('cases.excursion.title') }}</h3>
+    <p>{{ t('cases.excursion.policy', { count: excursionPolicy.window_bars }) }}</p>
+    <dl>
+      <template v-if="'referencePrice' in row.excursion">
+        <dt>{{ t('cases.excursion.reference') }}</dt>
+        <dd>{{ row.excursion.referencePrice }} · {{ t('structure.breakDirection.' + row.excursion.direction) }}</dd>
+      </template>
+      <template v-if="row.excursion.status === 'complete'">
+        <dt>MFE</dt><dd>{{ n(row.excursion.mfe_percent, { maximumFractionDigits: 3 }) }}%</dd>
+        <dt>MAE</dt><dd>{{ n(row.excursion.mae_percent, { maximumFractionDigits: 3 }) }}%</dd>
+      </template>
+      <template v-else>
+        <dt>{{ t('cases.excursion.unavailable') }}</dt><dd>{{ t('cases.excursion.reason.' + row.excursion.status) }}</dd>
+      </template>
     </dl>
     <h3>{{ t('structure.swings') }}</h3>
     <ul>
