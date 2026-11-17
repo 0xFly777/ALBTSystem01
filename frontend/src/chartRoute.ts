@@ -2,6 +2,12 @@ import { marketIntervals, type MarketInterval } from './api'
 import { parseDisabledLayers, type CandidateLayer } from './candidateLayers'
 import { parseIndicators, type IndicatorSetting } from './indicators'
 
+export interface ReplayAnchor {
+  instrument: string
+  interval: MarketInterval
+  open_ms: number
+}
+
 export interface ChartSelection {
   instrument: string
   interval: MarketInterval

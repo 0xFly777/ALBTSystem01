@@ -11,6 +11,7 @@ import type { IndicatorSetting } from './indicators'
 import { ChartIndicators } from './chartIndicators'
 
 const props = defineProps<{ candles: readonly MarketCandle[]; interval: MarketInterval; swings?: readonly MarketSwing[]; candidates?: readonly EntryCandidate[]; rangeBreaks?: readonly RangeBreak[]; chartRange?: ChartRange | null; doubleTurn?: DoubleTurn; indicators?: readonly IndicatorSetting[]; channelPatterns?: readonly (ChannelPattern | undefined)[] }>()
+const emit = defineEmits<{ candleClick: [openMs: number] }>()
 const { locale, t } = useI18n()
 const surface = ref<HTMLDivElement>()
 let chart: IChartApi | undefined
@@ -327,6 +328,9 @@ onMounted(() => {
     },
   })
   series = chart.addSeries(CandlestickSeries)
+  chart.subscribeClick(({ time }) => {
+    if (typeof time === 'number') emit('candleClick', time * 1000)
+  })
   indicatorSeries = new ChartIndicators(chart)
   markers = createSeriesMarkers(series, [], { autoScale: false })
   markerText = document.createElement('canvas').getContext('2d')

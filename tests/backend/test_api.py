@@ -315,3 +315,28 @@ def test_market_directory_and_watch_require_local_auth(tmp_path: Path, monkeypat
         assert client.get(directory, headers=auth).json()["instruments"][0]["state"] == "starting"
         assert client.delete(watch, headers=auth).json()["state"] == "released"
         assert collector.feeds == ()
+
+
+
+def test_replay_anchor_starts_at_closed_candle_and_retains_later_steps(tmp_path: Path) -> None:
+    symbol = "HL:TESTNET:PERP:BTC"
+    route = f"{API}/market/replay"
+    selection = {"instrument": symbol, "interval": "1m", "anchor_open_ms": 120_000, "limit": 4}
+    with client_for(tmp_path) as client:
+        client.app.state.market_repository.upsert([
+            Candle(symbol, index * 60_000, "10", "11", "9", "10", "1", (index + 1) * 60_000, True)
+            for index in range(5)
+        ])
+        auth = authorize(client)
+        response = client.post(route, headers=auth, json=selection)
+        assert response.status_code == 200
+        frame = response.json()
+        assert (frame["step"], frame["total"]) == (3, 4)
+        assert [row["open_ms"] for row in frame["candles"]] == [0, 60_000, 120_000]
+        next_step = client.get(f"{route}/{frame['id']}", headers=auth, params={"step": 4}).json()
+        assert next_step["candles"][-1]["open_ms"] == 180_000
+        one = client.post(route, headers=auth, json=selection | {"limit": 1}).json()
+        assert (one["step"], one["total"], one["candles"][0]["open_ms"]) == (1, 1, 120_000)
+        assert client.post(route, headers=auth, json=selection | {"anchor_open_ms": 300_000}).status_code == 404
+        assert client.post(route, headers=auth, json=selection | {"anchor_open_ms": 120_001}).status_code == 422
+        assert client.post(route, headers=auth, json=selection | {"start_ms": 0}).status_code == 422

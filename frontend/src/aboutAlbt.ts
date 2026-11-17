@@ -23,7 +23,7 @@ export const aboutAlbt = {
         title: '板块能力与后续设想',
         items: [
           '交易总览与系统设置 · 查看本地连接、系统状态和安全模式，调整界面语言和外观。未来可加入研究任务与运行状态摘要。',
-          '行情终端 · 提供测试网公开行情缓存、合约搜索、多图、指标、候选标注和逐根回放。行情收集由启动参数启用；回放使用会话开始时冻结的最多 500 根已收盘缓存，历史修订以本地留存为准。',
+          '行情终端 · 提供测试网公开行情缓存、合约搜索、多图、指标、候选标注和逐根回放，支持从图上已收盘 K 线进入回放并返回原视窗。行情收集由启动参数启用；回放使用会话开始时冻结的最多 500 根已收盘缓存，历史修订以本地留存为准。',
           '阿布价格行为 · 查看波段、趋势与区间证据。图表支持 H1/H2/L1/L2、突破与失败突破、双顶双底、楔形和旗形。形态与评分规则会按版本迭代。',
           '案例归档 · 导入回放 JSON，查看两项评分和已揭示结果，保存备注与标签、做筛选统计、备份与恢复。统计支持按快照和按候选计数、规则版本对照、UTC 日期筛选、研究期与验证期分组、可复现实验配置和固定窗口 MFE/MAE。',
           '研究实验室 · 用冻结的归档备份和实验配置运行离线分期统计，输出含输入 SHA-256、样本标识和规则版本的版本化报告。可在本地运行登记查看历史原报告并保存研究结论，也可用冻结行情并列运行 H2/L2 基线与严格变体。回测中心已支持冻结样本上的 H2/L2 双版本离线回测，支持研究期和验证期的费用后结果及交易成本敏感性对照，报告可登记并保留人工结论。策略中心仍提供状态入口。',
@@ -43,7 +43,8 @@ export const aboutAlbt = {
       {
         title: '改进方向与近期更新',
         items: [
-          '下一步 · 按路线图 A1 统一图表工作台，先核对 Hyperliquid BTC 永续 1 小时数据覆盖与现有定位入口。',
+          '下一步 · 继续 A1，统一图表上下文与状态显示，并建立可收起的证据和数据侧栏。',
+          '2026-11-17 · A1 支持从行情图指定收盘 K 线进入回放，返回保留原视窗。',
           '2026-11-17 · 本地运行登记可查看分期和成本情景的逐笔结果，并原样导出回测报告。',
           '2026-11-17 · 回测中心新增交易成本敏感性对照，各组共享同一套候选与成交时点。',
           '2026-11-17 · 回测中心支持研究期和验证期，报告各版净期望和盈亏分布。',
@@ -85,7 +86,7 @@ export const aboutAlbt = {
         title: 'Current modules and plans',
         items: [
           'Dashboard and System Settings show local connectivity, system and safety status, with language and appearance preferences. Future versions may summarize research and operational activity.',
-          'Market Terminal provides public Testnet cache, instrument search, independent chart panes, indicators, candidate markers and bar-by-bar replay. Collection is opt-in and replay freezes up to 500 cached closed candles at session start using the revisions available locally.',
+          'Market Terminal provides public Testnet cache, instrument search, independent chart panes, indicators, candidate markers and bar-by-bar replay from a selected closed candle, with the original chart viewport retained on return. Collection is opt-in and replay freezes up to 500 cached closed candles at session start using the revisions available locally.',
           'Price Action presents swings and trend or range evidence. Charts cover H1/H2/L1/L2, breakouts and failures, double turns, wedges and flags. Detection and scoring rules are versioned.',
           'Case Archive imports replay JSON and presents scores and visible outcomes. It supports notes, tags, filters, descriptive statistics, backup and restore. Statistics support two counting units, rule version comparison, UTC date filters, research and validation periods, reproducible experiment configurations, and fixed-window MFE/MAE.',
           'Research Lab runs offline period statistics from frozen archive and configuration files, producing reports with input SHA-256, included snapshot IDs and rule versions. The local registry keeps original reports and conclusions. Frozen candles can also be used to compare the H2/L2 baseline and strict variant. Backtest Center runs both H2/L2 versions on frozen samples and compares net results and cost sensitivity across research and validation periods. Backtest reports can be registered with research conclusions. Strategy Center provides a status page.',
@@ -105,7 +106,8 @@ export const aboutAlbt = {
       {
         title: 'Improvements and recent changes',
         items: [
-          'Next: start roadmap A1, the unified chart workspace, by checking Hyperliquid BTC perpetual 1-hour coverage and existing chart navigation.',
+          'Next: continue roadmap A1 with shared chart context, status and a collapsible evidence and data sidebar.',
+          '2026-11-17 · A1 now opens replay from a selected closed candle and restores the source chart on return.',
           '2026-11-17 · The local run registry now displays period and cost-scenario trades and preserves original backtest reports.',
           '2026-11-17 · Added trading cost sensitivity with shared candidate and fill paths.',
           '2026-11-17 · Added period backtests with net expectancy and win/flat/loss distributions.',

@@ -6,9 +6,10 @@ import { Button } from 'ant-design-vue'
 import type { MarketInstrument } from './api'
 import ChartPane from './ChartPane.vue'
 import { limitSplit, loadChartLayout, maxSplit, minSplit, saveChartLayout, type PaneCount, type Split } from './chartLayout'
-import { detachedChartHash, type ChartSelection } from './chartRoute'
+import { detachedChartHash, type ChartSelection, type ReplayAnchor } from './chartRoute'
 
-const props = defineProps<{ instruments: MarketInstrument[] }>()
+const props = defineProps<{ instruments: MarketInstrument[]; suspended?: boolean }>()
+const emit = defineEmits<{ replay: [ReplayAnchor] }>()
 const { t } = useI18n()
 const workspaceId = useId()
 const layout = ref(loadChartLayout())
@@ -128,7 +129,7 @@ function resizeByKey(event: KeyboardEvent, split: Split) {
     <div ref="grid" class="chart-grid" :class="[`count-${layout.count}`, { maximized: maximized !== null }]" :style="gridStyle">
       <div v-for="index in mountedPanes" v-show="maximized === null ? index <= layout.count : index === maximized"
         :id="`${workspaceId}-pane-${index}`" :key="index" class="chart-slot" :class="`pane-${index}`">
-        <ChartPane :selection="layout.panes[index - 1]" :instruments="instruments" :collect="index <= layout.count"
+        <ChartPane :selection="layout.panes[index - 1]" :instruments="instruments" :collect="index <= layout.count" :suspended="suspended" @replay="emit('replay', $event)"
           @change="updateSelection(index - 1, $event)" @detach="detach(layout.panes[index - 1])">
           <template v-if="layout.count > 1" #actions>
             <button type="button"

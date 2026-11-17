@@ -1,18 +1,31 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watchEffect } from 'vue'
+import { nextTick, onUnmounted, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button, Tag } from 'ant-design-vue'
 import ChartPane from './ChartPane.vue'
 import ChartWorkspace from './ChartWorkspace.vue'
 import MarketFeed from './MarketFeed.vue'
 import ReplayWorkspace from './ReplayWorkspace.vue'
-import type { ChartSelection } from './chartRoute'
+import type { ChartSelection, ReplayAnchor } from './chartRoute'
 import { useMarketStatus } from './useMarketStatus'
 
 const props = defineProps<{ detached?: ChartSelection }>()
 const emit = defineEmits<{ selection: [ChartSelection] }>()
 const { t } = useI18n()
 const replay = ref(false)
+const anchor = ref<ReplayAnchor>()
+let returnFocus: HTMLElement | undefined
+function openReplay(location?: ReplayAnchor) {
+  returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+  anchor.value = location
+  replay.value = true
+}
+async function returnToChart() {
+  replay.value = false
+  await nextTick()
+  returnFocus?.focus({ preventScroll: true })
+  returnFocus = undefined
+}
 const { status, error, instruments } = useMarketStatus()
 
 watchEffect(() => {
@@ -27,7 +40,12 @@ onUnmounted(() => { document.title = 'ALBTSystem' })
       <strong>{{ t('marketFeed.title') }}</strong>
       <a href="#/market">{{ t('chartPane.back') }}</a>
     </header>
-    <ChartPane :selection="detached" :instruments="instruments" detached @change="emit('selection', $event)" />
+    <ChartPane v-show="!replay" :selection="detached" :instruments="instruments" :suspended="replay"
+      detached @change="emit('selection', $event)" @replay="openReplay" />
+    <template v-if="replay">
+      <Button size="small" @click="returnToChart">{{ t('replay.live') }}</Button>
+      <ReplayWorkspace :instruments="instruments" :anchor="anchor" />
+    </template>
     <footer class="chart-attribution">
       <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™ · Copyright © 2025 TradingView, Inc.</a>
     </footer>
@@ -35,16 +53,16 @@ onUnmounted(() => { document.title = 'ALBTSystem' })
   <div v-else class="market-terminal">
     <template v-if="replay">
       <div class="market-modes" role="group" :aria-label="t('modules.market')">
-        <Button size="small" @click="replay = false">{{ t('replay.live') }}</Button>
+        <Button size="small" @click="returnToChart">{{ t('replay.live') }}</Button>
         <Button size="small" type="primary" :aria-pressed="true">{{ t('replay.title') }}</Button>
       </div>
-      <ReplayWorkspace :instruments="instruments" />
+      <ReplayWorkspace :instruments="instruments" :anchor="anchor" />
     </template>
-    <ChartWorkspace v-else :instruments="instruments">
+    <ChartWorkspace v-show="!replay" :instruments="instruments" :suspended="replay" @replay="openReplay">
       <template #modes>
         <div class="market-modes" role="group" :aria-label="t('modules.market')">
           <Button size="small" type="primary" :aria-pressed="true">{{ t('replay.live') }}</Button>
-          <Button size="small" @click="replay = true">{{ t('replay.title') }}</Button>
+          <Button size="small" @click="openReplay()">{{ t('replay.title') }}</Button>
           <Tag class="network-tag">Testnet</Tag>
         </div>
       </template>

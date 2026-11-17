@@ -12,12 +12,14 @@ import InstrumentPicker from './InstrumentPicker.vue'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
 import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
-import type { ChartSelection } from './chartRoute'
+import type { ChartSelection, ReplayAnchor } from './chartRoute'
 
-const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean; collect?: boolean }>()
-const emit = defineEmits<{ change: [ChartSelection]; detach: [] }>()
+const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean; collect?: boolean; suspended?: boolean }>()
+const emit = defineEmits<{ change: [ChartSelection]; detach: []; replay: [ReplayAnchor] }>()
 const { t, d, n } = useI18n()
 const api = createSystemApi()
+const replayPicker = ref(false)
+const replayOpen = ref<number>()
 const chart = ref<InstanceType<typeof CandleChart>>()
 const data = shallowRef<MarketCandles>()
 const error = ref(false)
@@ -31,6 +33,19 @@ const channels = computed(() => [disabled.value.includes('wedges') ? undefined :
 const turns = computed(() => data.value?.double_turns ?? [])
 const doubleTurn = computed(() => turns.value.find((row) => row.second.open_ms === selectedTurn.value) ?? turns.value.at(-1))
 const selected = computed(() => props.instruments.find((item) => item.symbol === props.selection.instrument))
+const replayCandles = computed(() => (data.value?.candles ?? []).filter((row) => row.closed).reverse())
+function pickReplay(open: number) {
+  if (replayPicker.value && replayCandles.value.some((row) => row.open_ms === open)) replayOpen.value = open
+}
+function toggleReplayPicker() {
+  replayPicker.value = !replayPicker.value
+  if (replayPicker.value) replayOpen.value = replayCandles.value[0]?.open_ms
+}
+function openReplay() {
+  const open = replayOpen.value
+  if (open === undefined || !replayCandles.value.some((row) => row.open_ms === open)) return
+  emit('replay', { instrument: props.selection.instrument, interval: props.selection.interval, open_ms: open })
+}
 const lastCandle = computed(() => data.value?.candles.at(-1))
 const missing = computed(() => data.value?.gaps.reduce((sum, gap) => sum + gap.missing, 0) ?? 0)
 const evidenceCount = computed(() =>
@@ -45,6 +60,8 @@ const syncTime = computed(() => selected.value?.last_success_ms ?? lastCandle.va
 watch([() => props.selection.instrument, () => props.selection.interval], ([instrument, interval], _, onCleanup) => {
   const controller = new AbortController()
   let timer: number | undefined
+  replayPicker.value = false
+  replayOpen.value = undefined
   data.value = undefined
   selectedTurn.value = undefined
   resetChannelSelection()
@@ -56,9 +73,13 @@ watch([() => props.selection.instrument, () => props.selection.interval], ([inst
   })
 
   async function refresh() {
+    if (props.suspended) {
+      timer = window.setTimeout(refresh, 7000)
+      return
+    }
     try {
       const result = await api.marketCandles(instrument, interval, controller.signal, true)
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted || props.suspended) return
       data.value = result
       error.value = false
     } catch {
@@ -131,16 +152,25 @@ function changeInterval(event: Event) {
         <button type="button" :aria-label="t('chartPane.reset')" :title="t('chartPane.reset')" :disabled="!lastCandle" @click="chart?.reset()"><RotateCcw aria-hidden="true" /></button>
         <button v-if="!detached" type="button" :aria-label="t('chartPane.detach')" :title="t('chartPane.detach')" :disabled="!selection.instrument" @click="emit('detach')"><ExternalLink aria-hidden="true" /></button>
         <button type="button" :aria-label="t('structure.overlay')" :title="t('structure.overlay')" :aria-pressed="showSwings" @click="showSwings = !showSwings"><MapPin aria-hidden="true" /></button>
+        <button type="button" class="replay-pick" :aria-expanded="replayPicker" :disabled="!replayCandles.length" @click="toggleReplayPicker">{{ t('replay.pickCandle') }}</button>
         <slot name="actions" />
       </div>
     </div>
 
 
+    <div v-if="replayPicker" class="replay-picker">
+      <label>{{ t('replay.anchorTime') }} <select v-model="replayOpen">
+        <option v-for="row in replayCandles" :key="row.open_ms" :value="row.open_ms">
+          {{ d(new Date(row.open_ms), { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }) }} UTC
+        </option>
+      </select></label>
+      <button type="button" :disabled="!replayCandles.some((row) => row.open_ms === replayOpen)" @click="openReplay">{{ t('replay.openAnchor') }}</button>
+    </div>
     <div class="chart-canvas">
       <CandleChart
         v-if="data?.candles.length"
         :key="selection.instrument + ':' + selection.interval"
-        ref="chart" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="disabled.includes('entries') ? undefined : data.candidates" :chart-range="disabled.includes('breakouts') ? undefined : data.chart_range" :range-breaks="disabled.includes('breakouts') ? undefined : data.range_breaks" :double-turn="disabled.includes('doubleTurns') ? undefined : doubleTurn" :channel-patterns="channels" :indicators="selection.indicators"
+        ref="chart" @candle-click="pickReplay" :candles="data.candles" :interval="selection.interval" :swings="showSwings ? data.swings : undefined" :candidates="disabled.includes('entries') ? undefined : data.candidates" :chart-range="disabled.includes('breakouts') ? undefined : data.chart_range" :range-breaks="disabled.includes('breakouts') ? undefined : data.range_breaks" :double-turn="disabled.includes('doubleTurns') ? undefined : doubleTurn" :channel-patterns="channels" :indicators="selection.indicators"
       />
       <p v-else class="chart-empty" role="status">
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
@@ -170,6 +200,7 @@ function changeInterval(event: Event) {
 </template>
 
 <style scoped>
+.replay-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 9px; }
 .chart-pane {
   display: flex;
   flex-direction: column;
@@ -207,7 +238,8 @@ function changeInterval(event: Event) {
   height: 29px;
   cursor: pointer;
 }
-.chart-actions button[aria-pressed="true"] { color: var(--accent); background: var(--selected); }
+.chart-actions .replay-pick { width: auto; padding-inline: 6px; }
+.chart-actions button[aria-expanded="true"], .chart-actions button[aria-pressed="true"] { color: var(--accent); background: var(--selected); }
 .chart-actions button:disabled { cursor: default; opacity: 0.48; }
 .chart-actions button:hover:not(:disabled) { background: var(--hover); }
 .chart-actions svg { width: 16px; height: 16px; }

@@ -315,7 +315,7 @@ export function createSystemApi(request: typeof fetch = fetch) {
       authorized<EntryBacktestReport>('/research/entry-backtest', 'POST', input),
     compareEntryRules: (input: FrozenEntryInput) =>
       authorized<EntryRuleReport>('/research/entry-rule-comparison', 'POST', input),
-    createReplay: (selection: { instrument: string; interval: MarketInterval }, signal?: AbortSignal) =>
+    createReplay: (selection: { instrument: string; interval: MarketInterval; anchor_open_ms?: number }, signal?: AbortSignal) =>
       authorized<ReplayFrame>('/market/replay', 'POST', selection, signal),
     replayStep: (id: string, step: number, signal?: AbortSignal) =>
       authorized<ReplayFrame>('/market/replay/' + encodeURIComponent(id) + '?step=' + step, 'GET', undefined, signal),

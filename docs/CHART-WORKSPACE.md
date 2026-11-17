@@ -14,9 +14,11 @@ The workspace reads the newest 500 cached candles per pane. It labels forming ba
 
 Switch to **Historical replay**, select an instrument and interval, then start a replay. Use Previous and Next for single-bar steps, Play or Pause with 0.5×, 1×, 2× or 4× speed, or the progress slider to seek. The displayed clock is the simulated observation time in UTC.
 
+From a live chart, choose **Choose replay candle**, then click a closed candle or choose its UTC time from the keyboard-accessible list. **Replay from selected candle** carries the instrument, interval and opening timestamp into replay. The initial frame includes that candle, and later candles remain hidden until stepped to. Return via **Market charts** to the mounted pane and its previous zoom and position.
+
 The server freezes up to 500 locally cached closed candles when the session starts. Each request returns only the prefix at the selected step, including gaps visible within that prefix. The clock advances to the latest close or recorded observation time among the revealed bars. Backfilled bars may share an observation time and are revealed individually in chart order. The cache retains the latest revisions available at session creation, so replay cannot reconstruct missing revisions or original exchange arrival times.
 
-The authenticated API starts at step zero with `POST /api/v1/market/replay` and reads a step through `GET /api/v1/market/replay/{id}?step=N`. Sessions are held in memory for up to one hour, with a maximum of eight per process. An expired or replaced session needs a fresh start. Open live charts use their own market endpoints.
+The authenticated API starts at step zero with `POST /api/v1/market/replay` and reads a step through `GET /api/v1/market/replay/{id}?step=N`. Sessions are held in memory for up to one hour, with a maximum of eight per process. An expired or replaced session needs a fresh start. Open live charts use their own market endpoints. Passing an aligned `anchor_open_ms` to the start endpoint initializes the session at that exact closed candle. The query reserves part of the bounded window for later steps and returns 404 if the selected candle is absent. Anchors are independent of explicit start and end bounds.
 
 The chart uses TradingView Lightweight Charts™. See the [attribution notice](../frontend/public/NOTICE-lightweight-charts.txt).
 

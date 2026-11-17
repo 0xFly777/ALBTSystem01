@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added replay from a selected closed chart candle and preserved the live chart viewport on return.
+
 - Added period and cost-sensitivity backtest reports to the local run registry with trade review and original JSON export.
 
 - Added fee and slippage sensitivity scenarios using shared backtest paths in both research and validation periods.
