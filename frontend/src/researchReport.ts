@@ -4,6 +4,8 @@ import { periodPolicy, summarizePeriod } from './casePeriods'
 import { candidateSelection } from './caseSampleUnit'
 import { excursionPolicy } from './caseExcursion'
 
+export const researchReportSchema = 'research-lab-report-v1'
+
 export function researchReport(archive: unknown, configuration: unknown, fingerprints: { archive: string; configuration: string }) {
   const experiment = readExperiment(configuration)
   const { rows } = mergeArchive([], readArchive(archive))
@@ -18,7 +20,7 @@ export function researchReport(archive: unknown, configuration: unknown, fingerp
     ...periods.validation.versions.map((row) => row.rule_version),
   ])
   return {
-    schema_version: 'research-lab-report-v1',
+    schema_version: researchReportSchema,
     input_sha256: fingerprints,
     experiment,
     archive_snapshot_count: rows.length,

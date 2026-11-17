@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ResearchRegistry from './ResearchRegistry.vue'
 import CaseRuleTable from './CaseRuleTable.vue'
 import { downloadJson } from './downloadJson'
 import { readFrozenInput, researchReport } from './researchReport'
@@ -79,6 +80,7 @@ function exportReport() {
       </section>
     </section>
   </section>
+  <ResearchRegistry />
 </template>
 
 <style scoped>

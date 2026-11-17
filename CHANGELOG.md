@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a browser-local experiment run registry with version-and-fingerprint deduplication, research conclusions and byte-preserving report export.
+
 - Added the Research Lab offline experiment workspace with frozen JSON inputs, SHA-256 fingerprints and deterministic period reports.
 
 - Completed the case archive milestone with named local experiment configurations, portable JSON and validated UTC bounds.

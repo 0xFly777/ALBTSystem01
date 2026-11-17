@@ -66,6 +66,7 @@ export const usageGuides = {
         steps: [
           '从案例归档导出归档备份和实验配置 JSON。在「策略研究 → 研究实验室」选择这两份文件，点击「运行实验」。',
           '核对输入 SHA-256、统计口径、两期纳入样本和规则版本。导出实验报告 JSON，与原输入一起保存。同一对文件复跑时，报告内容一致。',
+          '在「本地运行登记」导入实验报告，打开记录查看或原样下载报告，并填写研究结论后保存。相同报告版本与两份输入指纹只登记一次。结论单独保存在当前浏览器。',
         ],
       },
       {
@@ -149,6 +150,7 @@ export const usageGuides = {
         steps: [
           'Export an archive backup and experiment configuration from Case Archive. Select both files in Research Lab and run the offline experiment.',
           'Verify the SHA-256 inputs, counting unit, included snapshots and rule versions. Keep the report JSON with both inputs. The same files produce the same report.',
+          'Import a report in Local run registry. Open a run to view or download its original JSON and save a separate research conclusion. The same version and two input fingerprints register once. Conclusions are stored in the current browser.',
         ],
       },
       {
