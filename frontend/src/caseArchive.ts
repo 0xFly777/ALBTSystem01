@@ -88,23 +88,24 @@ export function readCase(value: unknown) {
   const swings = double ? [evidence.first, evidence.neckline, evidence.second]
     : entry || range ? evidence.context_swings : evidence.pivots
   if (!Array.isArray(swings)) throw new Error('swings')
-  for (const raw of swings) {
+  const confirmedSwings = swings.map((raw) => {
     const swing = fields(raw)
     const pivot = time(swing.open_ms)
     const confirmed = time(swing.confirmed_ms)
     if (pivot > open || !bars.has(pivot) || confirmed <= pivot || confirmed > available) throw new Error('swing time')
     if (swing.kind !== 'high' && swing.kind !== 'low') throw new Error('swing')
-    text(swing.price)
-  }
+    return { kind: swing.kind, price: text(swing.price), open: pivot, confirmed }
+  })
   if (!entry && !range && !['candidate', ...results.slice(0, 3)].includes(text(evidence.state))) throw new Error('state')
   let result = 'pending'
+  let resolvedOutcome: { open: number; available: number; close: string } | undefined
   if (!entry && record.outcome !== null) {
     const outcome = fields(record.outcome)
     result = text(outcome.state)
     const resolved = time(outcome.open_ms)
     const known = time(outcome.available_ms)
     if (!results.includes(result) || resolved < open || known < available || bars.get(resolved) !== known) throw new Error('outcome')
-    text(outcome.close)
+    resolvedOutcome = { open: resolved, available: known, close: text(outcome.close) }
     if (range !== (result === 'failed_breakout') || (pattern === 'failed_breakout' && resolved !== open)) throw new Error('outcome')
     if (!range && !('outcome_available_ms' in evidence)) throw new Error('outcome')
     if ('outcome_available_ms' in evidence && (evidence.outcome_available_ms !== known ||
@@ -113,5 +114,5 @@ export function readCase(value: unknown) {
              (evidence.state !== undefined && evidence.state !== 'candidate') ||
              (entry && record.outcome != null) || pattern === 'failed_breakout' || (!entry && !range && evidence.outcome_available_ms !== null)) throw new Error('outcome')
   const id = JSON.stringify([schema, instrument, interval, pattern, open, start, end, clock])
-  return { id, instrument, interval, pattern, open, result, record }
+  return { id, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
 }

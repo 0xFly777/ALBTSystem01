@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CaseDetail from './CaseDetail.vue'
 import { readCase } from './caseArchive'
 
 const { t, d } = useI18n()
 const storageKey = 'albt.caseArchive.v1'
 const cases = shallowRef<ReturnType<typeof readCase>[]>([])
+const selectedId = ref('')
+const selected = computed(() => cases.value.find((row) => row.id === selectedId.value))
 const storageError = ref(false)
 const busy = ref(false)
 const report = ref<{ added: number; rejected: number }>()
@@ -91,13 +94,17 @@ function label(key: typeof filterKeys[number], value: string) {
         <thead><tr>
           <th v-for="key in filterKeys" :key="key" scope="col">{{ t('cases.' + key) }}</th>
           <th scope="col">{{ t('cases.open') }} (UTC)</th>
+          <th scope="col">{{ t('cases.details') }}</th>
         </tr></thead>
         <tbody><tr v-for="row in visible" :key="row.id">
           <td v-for="key in filterKeys" :key="key">{{ label(key, row[key]) }}</td>
           <td>{{ d(new Date(row.open), { dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC' }) }}</td>
+          <td><button type="button" :aria-expanded="selectedId === row.id" @click="selectedId = row.id">{{ t('cases.details') }}</button></td>
         </tr></tbody>
       </table>
     </div>
+    <CaseDetail v-if="selected" :key="selected.id" :row="selected"
+      :pattern-label="label('pattern', selected.pattern)" :interval-label="label('interval', selected.interval)" @close="selectedId = ''" />
   </section>
 </template>
 

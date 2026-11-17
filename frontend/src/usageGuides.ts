@@ -35,6 +35,7 @@ export const usageGuides = {
         route: '#/cases',
         steps: [
           '在「策略研究 → 案例归档」导入历史回放下载的 JSON，可一次选择多个文件。两种回放导出版本均受支持。',
+          '点击「案例详情」查看两项评分、结构证据和回放结果。填写研究备注与逗号分隔的标签后，点击「保存标注」。',
           '按合约、周期、形态和结果组合筛选。案例保存在当前浏览器，原始 JSON 可用于备份或转移。',
         ],
       },
@@ -95,6 +96,7 @@ export const usageGuides = {
         route: '#/cases',
         steps: [
           'Open Research → Case Archive and import one or more JSON files downloaded from replay. Both export schemas are supported.',
+          'Open Case details for both scores, structure evidence and the replay outcome. Enter research notes and comma-separated tags, then save the annotation.',
           'Combine instrument, interval, pattern and result filters. Cases are saved in this browser. Keep the original JSON files for backups or transfers.',
         ],
       },
