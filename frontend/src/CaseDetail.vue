@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CandidateContextScore, SignalBarQuality } from './api'
-import type { readCase } from './caseArchive'
+import type { ArchiveRow, CaseAnnotation } from './archiveBackup'
 import CandidateScores from './CandidateScores.vue'
 
-const props = defineProps<{ row: ReturnType<typeof readCase>; patternLabel: string; intervalLabel: string }>()
+const props = defineProps<{ row: ArchiveRow; saveAnnotation: (id: string, annotation: CaseAnnotation) => boolean; patternLabel: string; intervalLabel: string }>()
 defineEmits<{ close: [] }>()
 const { t, d } = useI18n()
-const storageKey = 'albt.caseAnnotation.v1:' + props.row.id
 const notes = ref('')
 const tags = ref('')
 const status = ref<'saved' | 'error'>()
@@ -16,27 +15,15 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
 const quality = props.row.evidence.signal_bar_quality as SignalBarQuality
 const context = props.row.evidence.context_score as CandidateContextScore
 
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
-  if (saved) {
-    if (typeof saved.notes !== 'string' || !Array.isArray(saved.tags) ||
-        saved.tags.some((tag: unknown) => typeof tag !== 'string')) throw new Error('annotation')
-    notes.value = saved.notes
-    tags.value = saved.tags.join(', ')
-  }
-} catch {
-  status.value = 'error'
-}
+watch(() => props.row.annotation, (annotation) => {
+  notes.value = annotation?.notes ?? ''
+  tags.value = annotation?.tags.join(', ') ?? ''
+}, { immediate: true })
 
 function save() {
   const labels = [...new Set(tags.value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))]
-  try {
-    localStorage.setItem(storageKey, JSON.stringify({ notes: notes.value, tags: labels }))
-    tags.value = labels.join(', ')
-    status.value = 'saved'
-  } catch {
-    status.value = 'error'
-  }
+  const saved = props.saveAnnotation(props.row.id, { notes: notes.value, tags: labels })
+  status.value = saved ? 'saved' : 'error'
 }
 </script>
 

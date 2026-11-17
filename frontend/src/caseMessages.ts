@@ -1,8 +1,9 @@
 export const casesEn = {
-  import: 'Import replay JSON', instrument: 'Instrument', interval: 'Interval', pattern: 'Pattern', result: 'Result',
+  import: 'Import case or backup JSON', instrument: 'Instrument', interval: 'Interval', pattern: 'Pattern', result: 'Result',
   open: 'Candidate candle', all: 'All', empty: 'Import a replay case to start the archive.',
   noMatches: 'No cases match the filters.', storageError: 'Could not read or save the local case archive.',
-  importReport: '{added} new cases · {rejected} rejected files. Check the format and replay timestamps.',
+  importReport: '{added} new cases · {rejected} rejected files · {conflicts} local annotations kept after conflicts.',
+  backup: 'Export archive backup', tagFilter: 'Match all selected tags ({count})', clearTags: 'Clear tag filters',
   details: 'Case details', close: 'Close details', evidence: 'Full structure evidence',
   outcomeCandle: 'Outcome candle and close', outcomeAvailable: 'Outcome available at',
   notes: 'Research notes', tags: 'Tags', tagsHint: 'Separate tags with commas',
@@ -12,10 +13,11 @@ export const casesEn = {
 }
 
 export const casesZh: typeof casesEn = {
-  import: '导入回放 JSON', instrument: '合约', interval: '周期', pattern: '形态', result: '结果',
+  import: '导入案例或备份 JSON', instrument: '合约', interval: '周期', pattern: '形态', result: '结果',
   open: '候选 K 线', all: '全部', empty: '导入回放案例后即可查看归档。',
   noMatches: '没有符合筛选条件的案例。', storageError: '无法读取或保存本地案例。',
-  importReport: '新增 {added} 条，拒绝 {rejected} 个文件。请核对文件格式和回放时间。',
+  importReport: '新增 {added} 条，拒绝 {rejected} 个文件，保留 {conflicts} 条有冲突的本地标注。',
+  backup: '导出归档备份', tagFilter: '匹配全部所选标签（{count}）', clearTags: '清除标签筛选',
   details: '案例详情', close: '关闭详情', evidence: '完整结构证据',
   outcomeCandle: '结果 K 线与收盘价', outcomeAvailable: '结果首次可用时间',
   notes: '研究备注', tags: '标签', tagsHint: '用逗号分隔多个标签',

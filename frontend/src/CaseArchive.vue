@@ -2,25 +2,58 @@
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CaseDetail from './CaseDetail.vue'
+import { archiveDocument, mergeArchive, readAnnotation, readArchive, type ArchiveRow, type CaseAnnotation } from './archiveBackup'
+import { downloadJson } from './downloadJson'
 import { readCase } from './caseArchive'
 
 const { t, d } = useI18n()
 const storageKey = 'albt.caseArchive.v1'
-const cases = shallowRef<ReturnType<typeof readCase>[]>([])
+const cases = shallowRef<ArchiveRow[]>([])
 const selectedId = ref('')
 const selected = computed(() => cases.value.find((row) => row.id === selectedId.value))
 const storageError = ref(false)
 const busy = ref(false)
-const report = ref<{ added: number; rejected: number }>()
+const report = ref<{ added: number; rejected: number; conflicts: number }>()
 const filters = reactive({ instrument: '', interval: '', pattern: '', result: '' })
+const chosenTags = ref<string[]>([])
+const tagOptions = computed(() => [...new Set([
+  ...chosenTags.value, ...cases.value.flatMap((row) => row.annotation?.tags ?? []),
+])].sort())
 const filterKeys = ['instrument', 'interval', 'pattern', 'result'] as const
 
 try {
   const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-  if (!Array.isArray(saved)) throw new Error('archive')
-  cases.value = saved.map(readCase)
+  if (Array.isArray(saved)) {
+    cases.value = saved.map((record) => {
+      const row = readCase(record)
+      const annotation = JSON.parse(localStorage.getItem('albt.caseAnnotation.v1:' + row.id) ?? 'null')
+      return { ...row, annotation: readAnnotation(annotation) }
+    })
+  } else {
+    cases.value = readArchive(saved)
+  }
 } catch {
   storageError.value = true
+}
+
+function persist(rows: ArchiveRow[]) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(archiveDocument(rows)))
+    cases.value = rows
+    storageError.value = false
+    return true
+  } catch {
+    storageError.value = true
+    return false
+  }
+}
+
+function saveAnnotation(id: string, annotation: CaseAnnotation) {
+  return persist(cases.value.map((row) => row.id === id ? { ...row, annotation } : row))
+}
+
+function backup() {
+  downloadJson(archiveDocument(cases.value), 'albt-research-archive.json')
 }
 
 function options(key: typeof filterKeys[number]) {
@@ -28,6 +61,7 @@ function options(key: typeof filterKeys[number]) {
 }
 const visible = computed(() => cases.value
   .filter((row) => filterKeys.every((key) => !filters[key] || row[key] === filters[key]))
+  .filter((row) => chosenTags.value.every((tag) => row.annotation?.tags.includes(tag)))
   .sort((a, b) => b.open - a.open))
 
 async function importCases(event: Event) {
@@ -37,29 +71,25 @@ async function importCases(event: Event) {
   if (!files.length || busy.value) return
   busy.value = true
   report.value = undefined
-  const next = new Map(cases.value.map((row) => [row.id, row]))
+  const incoming: ArchiveRow[] = []
   let rejected = 0
-  for (const file of files) {
-    try {
-      if (file.size > 2_000_000) throw new Error('size')
-      const row = readCase(JSON.parse(await file.text()))
-      next.set(row.id, row)
-    } catch {
-      rejected++
-    }
-  }
   try {
-    if (rejected < files.length) {
-      const rows = [...next.values()]
-      localStorage.setItem(storageKey, JSON.stringify(rows.map((row) => row.record)))
-      report.value = { added: rows.length - cases.value.length, rejected }
-      cases.value = rows
-      storageError.value = false
-    } else {
-      report.value = { added: 0, rejected }
+    for (const file of files) {
+      try {
+        if (file.size > 20_000_000) throw new Error('size')
+        const value: unknown = JSON.parse(await file.text())
+        if (value && typeof value === 'object' && 'cases' in value) {
+          incoming.push(...readArchive(value))
+        } else {
+          incoming.push({ ...readCase(value), annotation: null })
+        }
+      } catch {
+        rejected++
+      }
     }
-  } catch {
-    storageError.value = true
+    const existingCount = cases.value.length
+    const { rows, conflicts } = mergeArchive(cases.value, incoming)
+    if (!incoming.length || persist(rows)) report.value = { added: rows.length - existingCount, rejected, conflicts }
   } finally {
     busy.value = false
   }
@@ -79,6 +109,7 @@ function label(key: typeof filterKeys[number], value: string) {
       <label>{{ t('cases.import') }}
         <input type="file" multiple accept=".json,application/json" :disabled="busy" @change="importCases" />
       </label>
+      <button type="button" :disabled="busy || !cases.length" @click="backup">{{ t('cases.backup') }}</button>
       <label v-for="key in filterKeys" :key="key">{{ t('cases.' + key) }}
         <select v-model="filters[key]">
           <option value="">{{ t('cases.all') }}</option>
@@ -86,6 +117,11 @@ function label(key: typeof filterKeys[number], value: string) {
         </select>
       </label>
     </div>
+    <details v-if="tagOptions.length" class="tag-filter">
+      <summary>{{ t('cases.tagFilter', { count: chosenTags.length }) }}</summary>
+      <label v-for="tag in tagOptions" :key="tag"><input v-model="chosenTags" type="checkbox" :value="tag" /> {{ tag }}</label>
+      <button v-if="chosenTags.length" type="button" @click="chosenTags = []">{{ t('cases.clearTags') }}</button>
+    </details>
     <p v-if="storageError" role="alert">{{ t('cases.storageError') }}</p>
     <p v-if="report" role="status">{{ t('cases.importReport', report) }}</p>
     <p v-if="!visible.length">{{ t(cases.length ? 'cases.noMatches' : 'cases.empty') }}</p>
@@ -94,16 +130,18 @@ function label(key: typeof filterKeys[number], value: string) {
         <thead><tr>
           <th v-for="key in filterKeys" :key="key" scope="col">{{ t('cases.' + key) }}</th>
           <th scope="col">{{ t('cases.open') }} (UTC)</th>
+          <th scope="col">{{ t('cases.tags') }}</th>
           <th scope="col">{{ t('cases.details') }}</th>
         </tr></thead>
         <tbody><tr v-for="row in visible" :key="row.id">
           <td v-for="key in filterKeys" :key="key">{{ label(key, row[key]) }}</td>
           <td>{{ d(new Date(row.open), { dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC' }) }}</td>
+          <td>{{ row.annotation?.tags.join(', ') }}</td>
           <td><button type="button" :aria-expanded="selectedId === row.id" @click="selectedId = row.id">{{ t('cases.details') }}</button></td>
         </tr></tbody>
       </table>
     </div>
-    <CaseDetail v-if="selected" :key="selected.id" :row="selected"
+    <CaseDetail v-if="selected" :key="selected.id" :row="selected" :save-annotation="saveAnnotation"
       :pattern-label="label('pattern', selected.pattern)" :interval-label="label('interval', selected.interval)" @close="selectedId = ''" />
   </section>
 </template>
@@ -113,6 +151,8 @@ function label(key: typeof filterKeys[number], value: string) {
 .archive-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
 .archive-controls label { display: grid; gap: 4px; min-width: 0; }
 .archive-controls input { max-width: 100%; }
+.tag-filter { margin-bottom: 14px; }
+.tag-filter label { display: inline-block; margin: 6px 12px 6px 0; }
 .archive-table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: start; white-space: nowrap; }

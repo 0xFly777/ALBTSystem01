@@ -10,6 +10,7 @@ import ChannelEvidence from './ChannelEvidence.vue'
 import { useChannelPatterns } from './useChannelPatterns'
 import { parseDisabledLayers, type CandidateLayer } from './candidateLayers'
 import { parseIndicators, type IndicatorSetting } from './indicators'
+import { downloadJson } from './downloadJson'
 import { replayCase, type ReplayCandidate } from './replayCase'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
@@ -119,13 +120,7 @@ function start() {
 function exportCase(evidence: ReplayCandidate) {
   const record = frame.value && replayCase(frame.value, evidence)
   if (!record || busy.value || playing.value) return
-  const blob = new Blob([JSON.stringify(record, null, 2) + '\n'], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `replay-${record.pattern}-${record.candidate_open_ms}.json`
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadJson(record, `replay-${record.pattern}-${record.candidate_open_ms}.json`)
 }
 
 function seek(step: number, manual = true) {

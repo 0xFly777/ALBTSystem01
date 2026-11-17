@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added all-tags filtering and versioned case archive backup and restore, preserving conflicting local annotations.
+
 - Added case details with both scores, structure evidence and replay outcomes, plus browser-local research notes and tags.
 
 - Added a browser-local case archive with validated replay JSON import and instrument, interval, pattern and outcome filters.
