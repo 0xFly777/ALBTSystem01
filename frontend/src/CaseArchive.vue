@@ -2,6 +2,7 @@
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CaseStatistics from './CaseStatistics.vue'
+import { candidateSelection, selectSamples, type SampleUnit } from './caseSampleUnit'
 import { excursionPolicy } from './caseExcursion'
 import { summarizeCases } from './caseStatistics'
 import CaseDetail from './CaseDetail.vue'
@@ -67,12 +68,15 @@ const visible = computed(() => cases.value
   .filter((row) => chosenTags.value.every((tag) => row.annotation?.tags.includes(tag)))
   .sort((a, b) => b.open - a.open))
 
-const statistics = computed(() => summarizeCases(visible.value))
+const sampleUnit = ref<SampleUnit>('archived_replay_snapshot')
+const statistics = computed(() => summarizeCases(selectSamples(visible.value, sampleUnit.value)))
 
 function downloadStatistics() {
   downloadJson({
     schema_version: 'research-case-statistics-v1',
-    sample_unit: 'archived_replay_snapshot',
+    sample_unit: sampleUnit.value,
+    filtered_snapshot_count: visible.value.length,
+    candidate_selection: sampleUnit.value === 'candidate' ? candidateSelection : null,
     excursion_policy: excursionPolicy,
     filters: { ...filters, tags: [...chosenTags.value].sort() },
     ...statistics.value,
@@ -139,7 +143,7 @@ function label(key: typeof filterKeys[number], value: string) {
     </details>
     <p v-if="storageError" role="alert">{{ t('cases.storageError') }}</p>
     <p v-if="report" role="status">{{ t('cases.importReport', report) }}</p>
-    <CaseStatistics v-if="cases.length" :summary="statistics"
+    <CaseStatistics v-if="cases.length" v-model:sample-unit="sampleUnit" :summary="statistics" :snapshot-count="visible.length"
       :pattern-label="(pattern) => label('pattern', pattern)" @download="downloadStatistics" />
     <p v-if="!visible.length">{{ t(cases.length ? 'cases.noMatches' : 'cases.empty') }}</p>
     <div v-else class="archive-table">

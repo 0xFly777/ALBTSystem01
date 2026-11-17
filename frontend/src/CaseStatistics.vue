@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import type { SampleUnit } from './caseSampleUnit'
 import { excursionPolicy } from './caseExcursion'
 import type { summarizeCases } from './caseStatistics'
 
 defineProps<{
   summary: ReturnType<typeof summarizeCases>
+  snapshotCount: number
   patternLabel: (pattern: string) => string
 }>()
+const sampleUnit = defineModel<SampleUnit>('sampleUnit', { required: true })
 defineEmits<{ download: [] }>()
 const { t, n } = useI18n()
 const scores = ['signal_bar_quality', 'context_score'] as const
@@ -15,7 +18,13 @@ const scores = ['signal_bar_quality', 'context_score'] as const
 <template>
   <details class="case-statistics">
     <summary>{{ t('cases.statistics.title') }} · {{ t('cases.statistics.counts', { count: summary.total.sample_count, pending: summary.total.without_outcome_count }) }}</summary>
-    <p>{{ t('cases.statistics.scope') }}</p>
+    <label class="sample-unit">{{ t('cases.statistics.unit') }}
+      <select v-model="sampleUnit">
+        <option value="archived_replay_snapshot">{{ t('cases.statistics.bySnapshot') }}</option>
+        <option value="candidate">{{ t('cases.statistics.byCandidate') }}</option>
+      </select>
+    </label>
+    <p>{{ t(sampleUnit === 'candidate' ? 'cases.statistics.candidateScope' : 'cases.statistics.scope', { count: snapshotCount }) }}</p>
     <button type="button" @click="$emit('download')">{{ t('cases.statistics.download') }}</button>
     <div class="statistics-table">
       <table>
@@ -67,6 +76,7 @@ const scores = ['signal_bar_quality', 'context_score'] as const
 <style scoped>
 .case-statistics { margin-bottom: 14px; }
 summary { cursor: pointer; font-weight: 600; }
+.sample-unit { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 p { margin: 8px 0; }
 .statistics-table { overflow-x: auto; margin-top: 8px; }
 table { width: 100%; border-collapse: collapse; }

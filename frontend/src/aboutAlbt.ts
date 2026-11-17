@@ -25,7 +25,7 @@ export const aboutAlbt = {
           '交易总览与系统设置 · 查看本地连接、系统状态和安全模式，调整界面语言和外观。未来可加入研究任务与运行状态摘要。',
           '行情终端 · 提供测试网公开行情缓存、合约搜索、多图、指标、候选标注和逐根回放。行情收集由启动参数启用；回放使用会话开始时冻结的最多 500 根已收盘缓存，历史修订以本地留存为准。',
           '阿布价格行为 · 查看波段、趋势与区间证据。图表支持 H1/H2/L1/L2、突破与失败突破、双顶双底、楔形和旗形。形态与评分规则会按版本迭代。',
-          '案例归档 · 导入回放 JSON，查看两项评分和已揭示结果，保存备注与标签、做筛选统计、备份与恢复。当前统计按快照计数，并报告固定窗口 MFE/MAE。',
+          '案例归档 · 导入回放 JSON，查看两项评分和已揭示结果，保存备注与标签、做筛选统计、备份与恢复。统计支持按快照和按候选计数，并报告固定窗口 MFE/MAE。',
           '策略中心、回测中心与价格行为研究实验室 · 当前提供导航或状态入口。后续计划将归档证据转为版本化规则与实验，支持样本外检验和可复现回测。',
           'AI 智能分析、交易中心与风险中心 · 当前提供配置、状态或预留入口。未来 AI 可协助解释案例；模拟和实盘订单执行、自动交易及风控执行链仍待建设。',
         ],
@@ -35,7 +35,7 @@ export const aboutAlbt = {
         items: [
           '在行情终端先固定合约与周期，检查数据来源、缓存和缺口。形成中的 K 线会变化，核对结构与评分时使用收盘后的证据。',
           '回放时从候选出现前开始逐根推进，记录首次可用时间、触发边界和规则版本。可分别在首次出现与结果揭示后导出快照，核对当时能知道什么。',
-          '在案例归档按合约和周期筛选，打开详情核对规则版本，再比较样本。给案例写下假设、失败条件和标签。当前两份快照可能来自同一候选，比较样本数量时要留意这个口径。',
+          '在案例归档按合约和周期筛选，打开详情核对规则版本，再比较样本。给案例写下假设、失败条件和标签。比较不同候选时使用按候选统计，研究同一候选在不同回放步的变化时使用按快照统计。',
           'MFE/MAE 以候选 K 线收盘价为参考，使用之后连续 10 根已揭示的收盘 K 线。检查可计算样本数和窗口缺失原因；该指标描述价格路径。',
           '用整库备份保留案例、备注和标签，换浏览器或清理站点数据前先导出。数据与备份存放在项目仓库之外。',
         ],
@@ -43,7 +43,8 @@ export const aboutAlbt = {
       {
         title: '改进方向与近期更新',
         items: [
-          '下一步 · 增加按候选去重的统计口径，以合约、周期、形态、候选时间和规则版本识别候选，优先选用观测最完整的快照。',
+          '下一步 · 加入规则版本筛选和对照，按同一统计口径比较可比样本。',
+          '2026-11-17 · 案例统计支持按快照或按候选，按候选时优先选择后续连续 K 线最多的快照。',
           '后续 · 增加规则版本对照、样本外分组与可复现实验，之后逐步接入包含成本和执行假设的离线回测。',
           '2026-11-17 · 使用中心加入「关于 ALBT」，操作指南按分类展开。',
           '2026-11-17 · 案例归档支持备注、标签、备份恢复、分组汇总和固定 10 根 K 线的 MFE/MAE。',
@@ -76,7 +77,7 @@ export const aboutAlbt = {
           'Dashboard and System Settings show local connectivity, system and safety status, with language and appearance preferences. Future versions may summarize research and operational activity.',
           'Market Terminal provides public Testnet cache, instrument search, independent chart panes, indicators, candidate markers and bar-by-bar replay. Collection is opt-in and replay freezes up to 500 cached closed candles at session start using the revisions available locally.',
           'Price Action presents swings and trend or range evidence. Charts cover H1/H2/L1/L2, breakouts and failures, double turns, wedges and flags. Detection and scoring rules are versioned.',
-          'Case Archive imports replay JSON and presents scores and visible outcomes. It supports notes, tags, filters, descriptive statistics, backup and restore. Statistics count snapshots and report fixed-window MFE/MAE.',
+          'Case Archive imports replay JSON and presents scores and visible outcomes. It supports notes, tags, filters, descriptive statistics, backup and restore. Statistics support snapshot and candidate counting and report fixed-window MFE/MAE.',
           'Strategy Center, Backtest Center and Price Action Lab have navigation or status pages. Plans include versioned rules, reproducible experiments, out-of-sample validation and backtesting.',
           'AI Intelligence, Trading Center and Risk Center expose configuration, status or reserved pages. AI case analysis, order execution, automation and execution risk controls are planned capabilities.',
         ],
@@ -86,7 +87,7 @@ export const aboutAlbt = {
         items: [
           'Fix the instrument and interval, then check the data source, cache and gaps. Use closed-candle evidence to verify structure and scores.',
           'In replay, start before the candidate and step through its first availability. Record the trigger boundary and rule version. Export at detection and after the outcome appears to compare what was knowable at each step.',
-          'Filter cases by comparable instrument and interval, then check rule versions in each case detail. Record the hypothesis, failure conditions and tags. Multiple snapshots can represent the same candidate under the current counting rule.',
+          'Filter cases by comparable instrument and interval, then check rule versions in each case detail. Record the hypothesis, failure conditions and tags. Use candidate counts to compare distinct candidates and snapshot counts to study how cases evolve across replay steps.',
           'MFE/MAE use the candidate close and the next 10 consecutive revealed closed candles. Check computable sample counts and missing-window reasons when comparing observed price paths.',
           'Export a full backup with cases, notes and tags before changing browsers or clearing site data. Store market data and backups outside the source repository.',
         ],
@@ -94,7 +95,8 @@ export const aboutAlbt = {
       {
         title: 'Improvements and recent changes',
         items: [
-          'Next: add candidate-level counting by instrument, interval, pattern, candle time and rule version, favoring the most complete revealed snapshot.',
+          'Next: add rule-version filters and comparisons with a consistent counting unit.',
+          '2026-11-17 · Added snapshot and candidate counting. Candidate mode prefers the most complete consecutive follow-up window.',
           'Later: compare rule versions, add held-out samples and reproducible experiments, and build offline backtests with explicit costs and execution assumptions.',
           '2026-11-17 · Added About ALBT and grouped guides in the Usage Center.',
           '2026-11-17 · Added case notes, tags, backup and restore, grouped statistics and 10-candle MFE/MAE.',

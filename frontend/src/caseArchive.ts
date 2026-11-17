@@ -51,6 +51,9 @@ export function readCase(value: unknown) {
   }
   const bars = new Map<number, number>()
   const observations: Parameters<typeof measureExcursion>[0][number][] = []
+  const period = intervalMs[interval]
+  let followUp = 0
+  let followUpEnd: number | undefined
   let previousEnd = start
   let latestAvailable = 0
   let segmentAvailable = 0
@@ -61,6 +64,10 @@ export function readCase(value: unknown) {
     const known = Math.max(closed, time(bar.observed_ms))
     if (bar.closed !== true || opened < previousEnd || closed <= opened || known > clock ||
         (index === 0 && opened !== start)) throw new Error('window')
+    if (closed - opened === period) {
+      if (opened === followUpEnd) followUp++
+      if (opened === open || opened === followUpEnd) followUpEnd = closed
+    }
     text(bar.open)
     text(bar.volume)
     observations.push({ open: opened, end: closed, close: text(bar.close), high: text(bar.high), low: text(bar.low) })
@@ -121,5 +128,6 @@ export function readCase(value: unknown) {
              (entry && record.outcome != null) || pattern === 'failed_breakout' || (!entry && !range && evidence.outcome_available_ms !== null)) throw new Error('outcome')
   const id = JSON.stringify([schema, instrument, interval, pattern, open, start, end, clock])
   const excursion = measureExcursion(observations, open, intervalMs[interval], quality.direction)
-  return { excursion, id, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
+  const replayCoverage = { followUp, step, clock }
+  return { excursion, replayCoverage, id, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
 }

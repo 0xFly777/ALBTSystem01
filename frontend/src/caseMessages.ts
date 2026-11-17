@@ -6,6 +6,8 @@ export const casesEn = {
   backup: 'Export archive backup', tagFilter: 'Match all selected tags ({count})', clearTags: 'Clear tag filters',
   statistics: {
     title: 'Sample statistics', counts: '{count} cases · {pending} without an outcome',
+    unit: 'Counting unit', bySnapshot: 'By snapshot', byCandidate: 'By candidate',
+    candidateScope: 'Groups {count} filtered snapshots by instrument, interval, pattern, candidate time and rule version. Prefers more consecutive follow-up bars, then more revealed bars and a later replay clock.',
     scope: 'Counts use the currently filtered replay snapshots. Two snapshots of the same candidate count separately.',
     download: 'Export statistics JSON', group: 'Pattern and result', metric: 'Score', mean: 'Mean', total: 'All filtered cases',
     signal_bar_quality: 'Signal bar quality', context_score: 'Context score',
@@ -32,6 +34,8 @@ export const casesZh: typeof casesEn = {
   backup: '导出归档备份', tagFilter: '匹配全部所选标签（{count}）', clearTags: '清除标签筛选',
   statistics: {
     title: '样本统计', counts: '{count} 条样本 · {pending} 条无结果',
+    unit: '统计口径', bySnapshot: '按快照', byCandidate: '按候选',
+    candidateScope: '在筛选后的 {count} 条快照中，按合约、周期、形态、候选时间和规则版本去重。优先后续连续 K 线更多的快照，其次比较已揭示 K 线总数和回放时钟。',
     scope: '统计当前筛选下的回放快照。同一候选在不同回放步归档时，各计一条。',
     download: '导出统计 JSON', group: '形态与结果', metric: '评分项', mean: '均值', total: '全部筛选样本',
     signal_bar_quality: '信号 K 线质量', context_score: '上下文评分',
