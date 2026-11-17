@@ -11,6 +11,14 @@ export const casesEn = {
     policy: 'Both dates are inclusive UTC days. Current filters apply to both periods. Snapshots revealing candles beyond a period end are excluded before counting.',
     download: 'Export period comparison JSON', counts: '{count} samples · {excluded} snapshots excluded after the period cutoff',
   },
+  experiment: {
+    title: 'Experiment configurations', name: 'Experiment name', save: 'Save or update configuration',
+    download: 'Export configuration JSON', savedList: 'Saved configurations', choose: 'Choose configuration',
+    load: 'Load saved configuration', loadFile: 'Load configuration JSON',
+    hint: 'Enter a name and valid research and validation dates. Saving the same name updates it. Keep the corresponding archive backup to reproduce the results.',
+    saved: 'Configuration saved in this browser.', loaded: 'Configuration applied to the archive.',
+    invalid: 'The configuration file or UTC bounds are invalid.', storage: 'Could not read or save configurations.',
+  },
   rule: 'Rule version',
   comparison: {
     title: 'Rule version comparison', scope: 'Select a single instrument, interval and pattern to compare matching cases.',
@@ -52,6 +60,13 @@ export const casesZh: typeof casesEn = {
     validRanges: '请填写四个日期。研究期的结束日期必须早于验证期的开始日期。',
     policy: '起止日期均按 UTC 整日计入，两期共用当前筛选。揭示了本期结束后 K 线的快照会在统计前排除。',
     download: '导出分期对照 JSON', counts: '{count} 条样本 · 排除 {excluded} 条越过期末的快照',
+  },
+  experiment: {
+    title: '实验配置', name: '实验名称', save: '保存或更新配置', download: '导出配置 JSON',
+    savedList: '已保存配置', choose: '选择配置', load: '加载已保存配置', loadFile: '加载配置 JSON',
+    hint: '请输入名称并填写有效的研究期与验证期。同名保存会更新配置。请保留对应的归档备份，以便复现结果。',
+    saved: '配置已保存在当前浏览器。', loaded: '配置已应用到案例归档。',
+    invalid: '配置文件或 UTC 边界无效。', storage: '无法读取或保存实验配置。',
   },
   rule: '规则版本',
   comparison: {

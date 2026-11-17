@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CaseExperiments from './CaseExperiments.vue'
+import { experimentFilterKeys as filterKeys, type ExperimentState } from './caseExperiment'
 import CaseRuleTable from './CaseRuleTable.vue'
 import { casePeriods, dateBounds, summarizePeriod, withinDates } from './casePeriods'
 import CaseRuleComparison from './CaseRuleComparison.vue'
@@ -31,7 +33,6 @@ const chosenTags = ref<string[]>([])
 const tagOptions = computed(() => [...new Set([
   ...chosenTags.value, ...cases.value.flatMap((row) => row.annotation?.tags ?? []),
 ])].sort())
-const filterKeys = ['instrument', 'interval', 'pattern', 'result', 'rule'] as const
 
 try {
   const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
@@ -69,7 +70,7 @@ function backup() {
 }
 
 function options(key: typeof filterKeys[number]) {
-  return [...new Set(cases.value.map((row) => row[key]))].sort()
+  return [...new Set([filters[key], ...cases.value.map((row) => row[key])])].filter(Boolean).sort()
 }
 const visible = computed(() => cases.value
   .filter((row) => filterKeys.every((key) => !filters[key] || row[key] === filters[key]))
@@ -78,6 +79,23 @@ const visible = computed(() => cases.value
   .sort((a, b) => b.open - a.open))
 
 const sampleUnit = ref<SampleUnit>('archived_replay_snapshot')
+const experimentState = computed<ExperimentState>(() => ({
+  filters: { ...filters },
+  tags: [...chosenTags.value].sort(),
+  sampleUnit: sampleUnit.value,
+  candidateDates: { ...dateRange },
+  periods: { research: { ...ranges.research }, validation: { ...ranges.validation } },
+}))
+
+function loadExperiment(state: ExperimentState) {
+  Object.assign(filters, state.filters)
+  Object.assign(dateRange, state.candidateDates)
+  Object.assign(ranges.research, state.periods.research)
+  Object.assign(ranges.validation, state.periods.validation)
+  chosenTags.value = [...state.tags]
+  sampleUnit.value = state.sampleUnit
+}
+
 const samples = computed(() => selectSamples(visible.value, sampleUnit.value))
 const statistics = computed(() => summarizeCases(samples.value))
 const comparisonReady = computed(() => Boolean(filters.instrument && filters.interval && filters.pattern))
@@ -195,6 +213,7 @@ function label(key: typeof filterKeys[number], value: string) {
     </details>
     <p v-if="storageError" role="alert">{{ t('cases.storageError') }}</p>
     <p v-if="report" role="status">{{ t('cases.importReport', report) }}</p>
+    <CaseExperiments :state="experimentState" @load="loadExperiment" />
     <CaseStatistics v-if="cases.length && activeBounds" v-model:sample-unit="sampleUnit" :summary="statistics" :snapshot-count="visible.length"
       :pattern-label="(pattern) => label('pattern', pattern)" @download="downloadStatistics" />
     <CaseRuleComparison v-if="cases.length && activeBounds" :ready="comparisonReady" :versions="versions" :unit-label="unitLabel"
