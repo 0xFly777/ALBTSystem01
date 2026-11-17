@@ -1,0 +1,106 @@
+export const aboutUpdated = '2026-11-17'
+
+export const aboutAlbt = {
+  'zh-CN': {
+    title: '关于 ALBT',
+    release: '开发版 {version}',
+    stage: '当前阶段：价格行为研究与案例归档',
+    updated: '最近更新 {date}',
+    intro: 'ALBTSystem 是本地运行的价格行为研究工作台。当前版本把 Hyperliquid Testnet 公共行情、收盘结构识别、逐根回放和可复查的案例放在同一套流程里。策略验证、AI 研究和交易执行是后续建设方向。',
+    start: '打开行情终端',
+    archive: '打开案例归档',
+    sections: [
+      {
+        title: '设计思想与投资研究理念',
+        items: [
+          '先看市场背景，再看触发。用已确认波段判断趋势、区间或结构未明；再结合回调、关键价位和信号 K 线检查候选。成交量与技术指标用于补充观察。',
+          '把发现候选、确认形态和评价结果分开。规则只使用当时可获得的已收盘数据。两项评分分别描述 K 线形态与候选上下文，单位是规则分数，不能用于推断胜率。',
+          '同时保留成功、失败、无结果和不确定案例。先在一组样本里提出假设，再用不同时间段或未参与调参的样本检验。未来比较策略时，应明确手续费、滑点、资金费用与风险口径。',
+          '优先使用可追溯的行情和规则证据。未来由确定性代码生成事实与计算结果，AI 用于解释和提出研究假设。策略、风控与执行分离，Paper、Testnet 与 Live 的账户、凭据和环境分别管理。',
+        ],
+      },
+      {
+        title: '板块能力与后续设想',
+        items: [
+          '交易总览与系统设置 · 查看本地连接、系统状态和安全模式，调整界面语言和外观。未来可加入研究任务与运行状态摘要。',
+          '行情终端 · 提供测试网公开行情缓存、合约搜索、多图、指标、候选标注和逐根回放。行情收集由启动参数启用；回放使用会话开始时冻结的最多 500 根已收盘缓存，历史修订以本地留存为准。',
+          '阿布价格行为 · 查看波段、趋势与区间证据。图表支持 H1/H2/L1/L2、突破与失败突破、双顶双底、楔形和旗形。形态与评分规则会按版本迭代。',
+          '案例归档 · 导入回放 JSON，查看两项评分和已揭示结果，保存备注与标签、做筛选统计、备份与恢复。当前统计按快照计数，并报告固定窗口 MFE/MAE。',
+          '策略中心、回测中心与价格行为研究实验室 · 当前提供导航或状态入口。后续计划将归档证据转为版本化规则与实验，支持样本外检验和可复现回测。',
+          'AI 智能分析、交易中心与风险中心 · 当前提供配置、状态或预留入口。未来 AI 可协助解释案例；模拟和实盘订单执行、自动交易及风控执行链仍待建设。',
+        ],
+      },
+      {
+        title: '当前版本最佳实践',
+        items: [
+          '在行情终端先固定合约与周期，检查数据来源、缓存和缺口。形成中的 K 线会变化，核对结构与评分时使用收盘后的证据。',
+          '回放时从候选出现前开始逐根推进，记录首次可用时间、触发边界和规则版本。可分别在首次出现与结果揭示后导出快照，核对当时能知道什么。',
+          '在案例归档按合约和周期筛选，打开详情核对规则版本，再比较样本。给案例写下假设、失败条件和标签。当前两份快照可能来自同一候选，比较样本数量时要留意这个口径。',
+          'MFE/MAE 以候选 K 线收盘价为参考，使用之后连续 10 根已揭示的收盘 K 线。检查可计算样本数和窗口缺失原因；该指标描述价格路径。',
+          '用整库备份保留案例、备注和标签，换浏览器或清理站点数据前先导出。数据与备份存放在项目仓库之外。',
+        ],
+      },
+      {
+        title: '改进方向与近期更新',
+        items: [
+          '下一步 · 增加按候选去重的统计口径，以合约、周期、形态、候选时间和规则版本识别候选，优先选用观测最完整的快照。',
+          '后续 · 增加规则版本对照、样本外分组与可复现实验，之后逐步接入包含成本和执行假设的离线回测。',
+          '2026-11-17 · 使用中心加入「关于 ALBT」，操作指南按分类展开。',
+          '2026-11-17 · 案例归档支持备注、标签、备份恢复、分组汇总和固定 10 根 K 线的 MFE/MAE。',
+          '2026-11-16 · 图表加入信号 K 线质量和候选上下文评分，使用中心上线，并修复外部链接打开本地首页时的 403。',
+        ],
+      },
+    ],
+  },
+  en: {
+    title: 'About ALBT',
+    release: 'Development build {version}',
+    stage: 'Current stage: price action research and case archiving',
+    updated: 'Updated {date}',
+    intro: 'ALBTSystem is a local price action research workspace. The current build connects public Hyperliquid Testnet data, closed-candle structure, bar-by-bar replay and reviewable cases. Strategy validation, AI research and trade execution are planned.',
+    start: 'Open Market Terminal',
+    archive: 'Open Case Archive',
+    sections: [
+      {
+        title: 'Design and investment research principles',
+        items: [
+          'Start with market context. Use confirmed swings to identify trend, range or unclear structure, then inspect the pullback, reference levels and signal candle. Volume and indicators supply supporting observations.',
+          'Separate detection, confirmation and outcome review. Rules use closed data available at the time. Signal-bar and context scores describe their respective evidence and cannot establish win probability.',
+          'Keep successful, failed, unresolved and uncertain cases. Form hypotheses on one sample and check them on another time period or held-out sample. Future comparisons should account for fees, slippage, funding and risk measures.',
+          'Use traceable market data and rule evidence. Deterministic code supplies observations and calculations. Future AI research can explain evidence and propose hypotheses. Strategy, risk and execution have separate responsibilities, with isolated Paper, Testnet and Live environments.',
+        ],
+      },
+      {
+        title: 'Current modules and plans',
+        items: [
+          'Dashboard and System Settings show local connectivity, system and safety status, with language and appearance preferences. Future versions may summarize research and operational activity.',
+          'Market Terminal provides public Testnet cache, instrument search, independent chart panes, indicators, candidate markers and bar-by-bar replay. Collection is opt-in and replay freezes up to 500 cached closed candles at session start using the revisions available locally.',
+          'Price Action presents swings and trend or range evidence. Charts cover H1/H2/L1/L2, breakouts and failures, double turns, wedges and flags. Detection and scoring rules are versioned.',
+          'Case Archive imports replay JSON and presents scores and visible outcomes. It supports notes, tags, filters, descriptive statistics, backup and restore. Statistics count snapshots and report fixed-window MFE/MAE.',
+          'Strategy Center, Backtest Center and Price Action Lab have navigation or status pages. Plans include versioned rules, reproducible experiments, out-of-sample validation and backtesting.',
+          'AI Intelligence, Trading Center and Risk Center expose configuration, status or reserved pages. AI case analysis, order execution, automation and execution risk controls are planned capabilities.',
+        ],
+      },
+      {
+        title: 'Best practices for this build',
+        items: [
+          'Fix the instrument and interval, then check the data source, cache and gaps. Use closed-candle evidence to verify structure and scores.',
+          'In replay, start before the candidate and step through its first availability. Record the trigger boundary and rule version. Export at detection and after the outcome appears to compare what was knowable at each step.',
+          'Filter cases by comparable instrument and interval, then check rule versions in each case detail. Record the hypothesis, failure conditions and tags. Multiple snapshots can represent the same candidate under the current counting rule.',
+          'MFE/MAE use the candidate close and the next 10 consecutive revealed closed candles. Check computable sample counts and missing-window reasons when comparing observed price paths.',
+          'Export a full backup with cases, notes and tags before changing browsers or clearing site data. Store market data and backups outside the source repository.',
+        ],
+      },
+      {
+        title: 'Improvements and recent changes',
+        items: [
+          'Next: add candidate-level counting by instrument, interval, pattern, candle time and rule version, favoring the most complete revealed snapshot.',
+          'Later: compare rule versions, add held-out samples and reproducible experiments, and build offline backtests with explicit costs and execution assumptions.',
+          '2026-11-17 · Added About ALBT and grouped guides in the Usage Center.',
+          '2026-11-17 · Added case notes, tags, backup and restore, grouped statistics and 10-candle MFE/MAE.',
+          '2026-11-16 · Added signal-bar and context scoring, launched the Usage Center and fixed the local home page opening from external links.',
+        ],
+      },
+    ],
+  },
+}

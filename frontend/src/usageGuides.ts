@@ -1,8 +1,10 @@
 export const usageGuides = {
   'zh-CN': {
     open: '打开功能',
+    categories: { market: '行情与回放', research: '价格行为与案例研究', system: '系统设置与维护' },
     guides: [
       {
+        category: 'market',
         title: '行情图表与技术指标',
         route: '#/market',
         steps: [
@@ -12,6 +14,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'market',
         title: '候选图层与信号 K 线评分',
         route: '#/market',
         steps: [
@@ -22,6 +25,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'market',
         title: '历史回放',
         route: '#/market',
         steps: [
@@ -31,6 +35,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'research',
         title: '案例归档',
         route: '#/cases',
         steps: [
@@ -43,6 +48,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'research',
         title: '阿布价格行为',
         route: '#/priceAction',
         steps: [
@@ -51,6 +57,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'system',
         title: '系统设置与运行注意事项',
         route: '#/settings/language',
         steps: [
@@ -65,8 +72,10 @@ export const usageGuides = {
   },
   en: {
     open: 'Open workspace',
+    categories: { market: 'Market charts and replay', research: 'Price action and case research', system: 'Settings and maintenance' },
     guides: [
       {
+        category: 'market',
         title: 'Market charts and indicators',
         route: '#/market',
         steps: [
@@ -76,6 +85,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'market',
         title: 'Candidate layers and signal bar scores',
         route: '#/market',
         steps: [
@@ -86,6 +96,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'market',
         title: 'Historical replay',
         route: '#/market',
         steps: [
@@ -95,6 +106,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'research',
         title: 'Case archive',
         route: '#/cases',
         steps: [
@@ -107,6 +119,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'research',
         title: 'Price action structure',
         route: '#/priceAction',
         steps: [
@@ -115,6 +128,7 @@ export const usageGuides = {
         ],
       },
       {
+        category: 'system',
         title: 'System settings and operating notes',
         route: '#/settings/language',
         steps: [

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a bilingual About ALBT section to the Usage Center with product principles, current capabilities, research practices and dated updates, and grouped operating guides into expandable categories.
+
 - Added fixed-window MFE/MAE for archived replay cases and filtered statistics, including availability counts.
 
 - Added filtered replay-case summaries by pattern and outcome, with two score distributions and a versioned aggregate JSON export.

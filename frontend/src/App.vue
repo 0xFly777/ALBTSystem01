@@ -108,7 +108,7 @@ onUnmounted(() => {
         :health="health" :loading="loading" :save="save" @refresh="refresh" @preview-theme="theme = $event" />
       <MarketTerminal v-else-if="active.module === 'market'" />
       <CaseArchive v-else-if="active.module === 'cases'" />
-      <UsageCenter v-else-if="active.module === 'usage'" />
+      <UsageCenter v-else-if="active.module === 'usage'" :version="info?.version" />
       <StructurePanel v-else-if="active.module === 'priceAction'" />
       <WorkspaceOverview v-else-if="active.module === 'dashboard'" :status="status" :info="info" :health="health" />
       <ModuleStatus v-else :module="active.module" :status="status" />
