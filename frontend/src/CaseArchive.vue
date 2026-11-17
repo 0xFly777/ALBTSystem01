@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CaseRuleTable from './CaseRuleTable.vue'
+import { casePeriods, dateBounds, summarizePeriod, withinDates } from './casePeriods'
 import CaseRuleComparison from './CaseRuleComparison.vue'
 import { compareCaseRules } from './caseRuleComparison'
 import CaseStatistics from './CaseStatistics.vue'
@@ -21,6 +23,10 @@ const storageError = ref(false)
 const busy = ref(false)
 const report = ref<{ added: number; rejected: number; conflicts: number }>()
 const filters = reactive({ instrument: '', interval: '', pattern: '', result: '', rule: '' })
+const dateRange = reactive({ start: '', end: '' })
+const ranges = reactive({ research: { start: '', end: '' }, validation: { start: '', end: '' } })
+const periodKeys = ['research', 'validation'] as const
+const activeBounds = computed(() => dateBounds(dateRange))
 const chosenTags = ref<string[]>([])
 const tagOptions = computed(() => [...new Set([
   ...chosenTags.value, ...cases.value.flatMap((row) => row.annotation?.tags ?? []),
@@ -67,6 +73,7 @@ function options(key: typeof filterKeys[number]) {
 }
 const visible = computed(() => cases.value
   .filter((row) => filterKeys.every((key) => !filters[key] || row[key] === filters[key]))
+  .filter((row) => activeBounds.value && withinDates(row.open, activeBounds.value))
   .filter((row) => chosenTags.value.every((tag) => row.annotation?.tags.includes(tag)))
   .sort((a, b) => b.open - a.open))
 
@@ -75,6 +82,14 @@ const samples = computed(() => selectSamples(visible.value, sampleUnit.value))
 const statistics = computed(() => summarizeCases(samples.value))
 const comparisonReady = computed(() => Boolean(filters.instrument && filters.interval && filters.pattern))
 const versions = computed(() => compareCaseRules(samples.value, filters))
+const periodStats = computed(() => {
+  const bounds = casePeriods(ranges.research, ranges.validation)
+  if (!bounds || !activeBounds.value) return
+  return {
+    research: summarizePeriod(visible.value, bounds.research, sampleUnit.value),
+    validation: summarizePeriod(visible.value, bounds.validation, sampleUnit.value),
+  }
+})
 const unitLabel = computed(() => t(sampleUnit.value === 'candidate' ? 'cases.statistics.byCandidate' : 'cases.statistics.bySnapshot'))
 
 function exportMetadata() {
@@ -83,7 +98,7 @@ function exportMetadata() {
     filtered_snapshot_count: visible.value.length,
     candidate_selection: sampleUnit.value === 'candidate' ? candidateSelection : null,
     excursion_policy: excursionPolicy,
-    filters: { ...filters, tags: [...chosenTags.value].sort() },
+    filters: { ...filters, tags: [...chosenTags.value].sort(), candidate_time_utc: activeBounds.value },
   }
 }
 
@@ -102,6 +117,16 @@ function downloadComparison() {
     ...exportMetadata(),
     versions: versions.value,
   }, 'albt-case-rule-comparison.json')
+}
+
+function downloadPeriods() {
+  if (!periodStats.value) return
+  downloadJson({
+    schema_version: 'research-case-period-comparison-v1',
+    ...exportMetadata(),
+    period_policy: { date_timezone: 'UTC', candidate_time: 'open_ms', require_snapshot_end_within_period: true },
+    periods: periodStats.value,
+  }, 'albt-case-period-comparison.json')
 }
 
 async function importCases(event: Event) {
@@ -157,6 +182,12 @@ function label(key: typeof filterKeys[number], value: string) {
         </select>
       </label>
     </div>
+    <fieldset class="archive-dates">
+      <legend>{{ t('cases.periods.candidateDates') }}</legend>
+      <label>{{ t('cases.periods.start') }} <input v-model="dateRange.start" type="date" /></label>
+      <label>{{ t('cases.periods.end') }} <input v-model="dateRange.end" type="date" /></label>
+    </fieldset>
+    <p v-if="!activeBounds" role="alert">{{ t('cases.periods.badDates') }}</p>
     <details v-if="tagOptions.length" class="tag-filter">
       <summary>{{ t('cases.tagFilter', { count: chosenTags.length }) }}</summary>
       <label v-for="tag in tagOptions" :key="tag"><input v-model="chosenTags" type="checkbox" :value="tag" /> {{ tag }}</label>
@@ -164,10 +195,30 @@ function label(key: typeof filterKeys[number], value: string) {
     </details>
     <p v-if="storageError" role="alert">{{ t('cases.storageError') }}</p>
     <p v-if="report" role="status">{{ t('cases.importReport', report) }}</p>
-    <CaseStatistics v-if="cases.length" v-model:sample-unit="sampleUnit" :summary="statistics" :snapshot-count="visible.length"
+    <CaseStatistics v-if="cases.length && activeBounds" v-model:sample-unit="sampleUnit" :summary="statistics" :snapshot-count="visible.length"
       :pattern-label="(pattern) => label('pattern', pattern)" @download="downloadStatistics" />
-    <CaseRuleComparison v-if="cases.length" :ready="comparisonReady" :versions="versions" :unit-label="unitLabel"
+    <CaseRuleComparison v-if="cases.length && activeBounds" :ready="comparisonReady" :versions="versions" :unit-label="unitLabel"
       @download="downloadComparison" />
+    <details v-if="cases.length && activeBounds" class="period-comparison">
+      <summary>{{ t('cases.periods.title') }} · {{ unitLabel }}</summary>
+      <p>{{ t('cases.periods.policy') }}</p>
+      <div class="period-dates">
+        <fieldset v-for="key in periodKeys" :key="key" class="archive-dates">
+          <legend>{{ t('cases.periods.' + key) }}</legend>
+          <label>{{ t('cases.periods.start') }} <input v-model="ranges[key].start" type="date" /></label>
+          <label>{{ t('cases.periods.end') }} <input v-model="ranges[key].end" type="date" /></label>
+        </fieldset>
+      </div>
+      <p v-if="!periodStats">{{ t('cases.periods.validRanges') }}</p>
+      <template v-else>
+        <button type="button" @click="downloadPeriods">{{ t('cases.periods.download') }}</button>
+        <section v-for="key in periodKeys" :key="key" class="period-summary">
+          <h2>{{ t('cases.periods.' + key) }}</h2>
+          <p>{{ t('cases.periods.counts', { count: periodStats[key].sample_count, excluded: periodStats[key].excluded_after_boundary_count }) }}</p>
+          <CaseRuleTable :versions="periodStats[key].versions" />
+        </section>
+      </template>
+    </details>
     <p v-if="!visible.length">{{ t(cases.length ? 'cases.noMatches' : 'cases.empty') }}</p>
     <div v-else class="archive-table">
       <table>
@@ -195,6 +246,14 @@ function label(key: typeof filterKeys[number], value: string) {
 .archive-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
 .archive-controls label { display: grid; gap: 4px; min-width: 0; }
 .archive-controls input { max-width: 100%; }
+.archive-dates { display: flex; flex-wrap: wrap; gap: 8px 12px; min-width: 0; margin: 0 0 12px; }
+.archive-dates label { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.period-comparison { margin-bottom: 14px; }
+.period-comparison > summary { cursor: pointer; font-weight: 600; }
+.period-comparison p { margin: 8px 0; }
+.period-dates { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.period-summary { margin-top: 12px; }
+.period-summary h2 { font-size: 1rem; }
 .tag-filter { margin-bottom: 14px; }
 .tag-filter label { display: inline-block; margin: 6px 12px 6px 0; }
 .archive-table { overflow-x: auto; }

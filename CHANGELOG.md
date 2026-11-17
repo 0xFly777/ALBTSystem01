@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added UTC candidate date filters and non-overlapping research/validation period summaries with snapshot cutoff validation and JSON export.
+
 - Added rule version filters and scoped side-by-side comparisons with a versioned JSON export.
 
 - Added snapshot and deduplicated candidate counting modes with coverage-based snapshot selection in statistics exports.

@@ -7,17 +7,23 @@ type ComparisonSample = Pick<ArchiveRow, 'instrument' | 'interval' | 'pattern' |
   Partial<Pick<ArchiveRow, 'excursion'>>
 
 export function compareCaseRules(rows: readonly ComparisonSample[], scope: Pick<ComparisonSample, 'instrument' | 'pattern'> & { interval: string }) {
-  const versions = new Map<string, ComparisonSample[]>()
   if (!(scope.instrument && scope.interval && scope.pattern)) return []
+  return summarizeRuleVersions(rows.filter((row) =>
+    row.instrument === scope.instrument && row.interval === scope.interval && row.pattern === scope.pattern,
+  ))
+}
+
+export function summarizeRuleVersions(rows: readonly ComparisonSample[]) {
+  const versions = new Map<string, ComparisonSample[]>()
   for (const row of rows) {
-    if (row.instrument !== scope.instrument || row.interval !== scope.interval || row.pattern !== scope.pattern) continue
     const group = versions.get(row.rule) ?? []
     group.push(row)
     versions.set(row.rule, group)
   }
-  return [...versions.keys()].sort().map((rule_version) => {
-    const { total, groups } = summarizeCases(versions.get(rule_version)!)
-    const counts = new Map(groups.map((group) => [group.result, group.sample_count]))
+  return [...versions.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([rule_version, samples]) => {
+    const { total, groups } = summarizeCases(samples)
+    const counts = new Map<string, number>()
+    for (const group of groups) counts.set(group.result, (counts.get(group.result) ?? 0) + group.sample_count)
     return {
       rule_version,
       ...total,

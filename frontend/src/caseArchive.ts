@@ -130,6 +130,6 @@ export function readCase(value: unknown) {
   const legacyId = JSON.stringify(identity)
   const id = JSON.stringify([...identity, rule])
   const excursion = measureExcursion(observations, open, intervalMs[interval], quality.direction)
-  const replayCoverage = { followUp, step, clock }
+  const replayCoverage = { followUp, step, clock, end }
   return { excursion, replayCoverage, id, legacyId, instrument, interval, pattern, open, available, rule, result, record, evidence, swings: confirmedSwings, outcome: resolvedOutcome }
 }

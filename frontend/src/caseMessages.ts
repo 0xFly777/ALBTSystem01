@@ -3,6 +3,14 @@ export const casesEn = {
   open: 'Candidate candle', all: 'All', empty: 'Import a replay case to start the archive.',
   noMatches: 'No cases match the filters.', storageError: 'Could not read or save the local case archive.',
   importReport: '{added} new cases · {rejected} rejected files · {conflicts} local annotations kept after conflicts.',
+  periods: {
+    title: 'Research and validation periods', candidateDates: 'Candidate dates (UTC)',
+    start: 'Start date', end: 'End date', research: 'Research period', validation: 'Validation period',
+    badDates: 'Enter a valid candidate date range.',
+    validRanges: 'Enter all four dates. The research period must end before the validation period starts.',
+    policy: 'Both dates are inclusive UTC days. Current filters apply to both periods. Snapshots revealing candles beyond a period end are excluded before counting.',
+    download: 'Export period comparison JSON', counts: '{count} samples · {excluded} snapshots excluded after the period cutoff',
+  },
   rule: 'Rule version',
   comparison: {
     title: 'Rule version comparison', scope: 'Select a single instrument, interval and pattern to compare matching cases.',
@@ -37,6 +45,14 @@ export const casesZh: typeof casesEn = {
   open: '候选 K 线', all: '全部', empty: '导入回放案例后即可查看归档。',
   noMatches: '没有符合筛选条件的案例。', storageError: '无法读取或保存本地案例。',
   importReport: '新增 {added} 条，拒绝 {rejected} 个文件，保留 {conflicts} 条有冲突的本地标注。',
+  periods: {
+    title: '研究期与验证期', candidateDates: '候选日期（UTC）',
+    start: '开始日期', end: '结束日期', research: '研究期', validation: '验证期',
+    badDates: '请输入有效的候选日期范围。',
+    validRanges: '请填写四个日期。研究期的结束日期必须早于验证期的开始日期。',
+    policy: '起止日期均按 UTC 整日计入，两期共用当前筛选。揭示了本期结束后 K 线的快照会在统计前排除。',
+    download: '导出分期对照 JSON', counts: '{count} 条样本 · 排除 {excluded} 条越过期末的快照',
+  },
   rule: '规则版本',
   comparison: {
     title: '规则版本对照', scope: '请先选定一个合约、周期和形态，再比较符合条件的案例。',
