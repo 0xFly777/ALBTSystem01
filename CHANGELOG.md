@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added fee and slippage sensitivity scenarios using shared backtest paths in both research and validation periods.
+
 - Added bounded research and validation backtests with net expectancy and win/flat/loss summaries.
 
 - Added a fixed-horizon offline H2/L2 backtest with deterministic fills, notices, trading costs and trade-level JSON export.

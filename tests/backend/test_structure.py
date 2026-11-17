@@ -525,3 +525,50 @@ def test_period_backtest_excludes_late_observations_before_simulating(tmp_path):
                            for trade in period[name]["trades"])
         overlap = periods | {"validation": {"start_ms": 0, "end_exclusive_ms": day * 2}}
         assert run(early + later, overlap).status_code == 422
+
+
+
+def test_cost_sensitivity_prices_identical_paths_in_both_periods(tmp_path):
+    day = 1440 * MINUTE_MS
+    first = entry_bars()
+    first[17] = candle(17, 18, 8.5)
+    first += [candle(index) for index in range(19, 33)]
+    later = [replace(row, open_ms=row.open_ms + day, observed_ms=row.observed_ms + day) for row in first]
+    periods = {"research": {"start_ms": 0, "end_exclusive_ms": day},
+               "validation": {"start_ms": day, "end_exclusive_ms": day * 2}}
+    costs = [
+        {"fee_bps": "0", "slippage_bps": "0"},
+        {"fee_bps": "5", "slippage_bps": "0"},
+        {"fee_bps": "0", "slippage_bps": "2"},
+        {"fee_bps": "5", "slippage_bps": "2"},
+    ]
+    request = {"instrument": SYMBOL, "interval": "1m", "clock_ms": later[-1].observed_ms,
+               "candles": [row.as_dict() for row in first + later], "periods": periods, "cost_scenarios": costs}
+    route = "/api/v1/research/entry-backtest"
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        headers = {"Authorization": f"Bearer {client.get('/api/v1/session').json()['token']}"}
+
+        def run(body):
+            return client.post(route, json=body, headers=headers)
+
+        response = run(request)
+        assert response.status_code == 200
+        assert response.content == run(request).content
+        report = response.json()
+        assert [row["costs"] for row in report["cost_sensitivity"]] == costs
+        for period in periods:
+            for rule in ("baseline", "variant"):
+                default, = report["periods"][period][rule]["trades"]
+                for index, scenario in enumerate(report["cost_sensitivity"]):
+                    run_result = scenario["periods"][period][rule]
+                    trade, = run_result["trades"]
+                    assert trade["candidate"] == default["candidate"]
+                    for fill in ("entry", "exit"):
+                        for key in ("fill_ms", "notice_ms", "reference_price"):
+                            assert trade[fill][key] == default[fill][key]
+                    assert run_result["skipped"] == report["periods"][period][rule]["skipped"]
+                    assert Decimal(run_result["net_expectancy"]) == Decimal(("0", "-0.015", "-0.006", "-0.021")[index])
+                    assert run_result["net_distribution"]["negative_count"] == int(index > 0)
+        assert run(request | {"periods": None}).status_code == 422
+        assert run(request | {"cost_scenarios": costs + [costs[0]]}).status_code == 422
+        assert run(request | {"cost_scenarios": [{"fee_bps": "-1", "slippage_bps": "0"}]}).status_code == 422

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { createSystemApi, type EntryBacktestReport } from './api'
+import { createSystemApi, type BacktestCosts, type EntryBacktestReport } from './api'
+import BacktestSensitivity from './BacktestSensitivity.vue'
 import { casePeriods } from './casePeriods'
 import { readFrozenCase } from './frozenCase'
 import { downloadJson } from './downloadJson'
@@ -12,6 +13,25 @@ const periodKeys = ['research', 'validation'] as const
 const ranges = reactive({ research: { start: '', end: '' }, validation: { start: '', end: '' } })
 const periods = computed(() => casePeriods(ranges.research, ranges.validation))
 const invalidPeriods = computed(() => periodKeys.some((key) => ranges[key].start || ranges[key].end) && !periods.value)
+const sensitivity = ref(false)
+let scenarioId = 2
+const scenarios = ref([
+  { id: 0, fee: 0, slippage: 0 },
+  { id: 1, fee: 10, slippage: 4 },
+])
+function addScenario() {
+  scenarios.value.push({ id: scenarioId++, fee: 5, slippage: 2 })
+}
+const costScenarios = computed<BacktestCosts[] | undefined>(() => {
+  if (!sensitivity.value) return []
+  if (!periods.value || !scenarios.value.length) return
+  const values = scenarios.value.map((row) => ({ fee_bps: String(row.fee), slippage_bps: String(row.slippage) }))
+  const valid = (value: string) => /^\d+(?:\.\d{1,2})?$/.test(value) && Number(value) < 10000
+  if (!values.every((row) => valid(row.fee_bps) && valid(row.slippage_bps))) return
+  const keys = values.map((row) => [Number(row.fee_bps), Number(row.slippage_bps)].join(':'))
+  if (new Set(keys).size !== keys.length) return
+  return values
+})
 const file = shallowRef<File>()
 const report = shallowRef<EntryBacktestReport>()
 const busy = ref(false)
@@ -28,7 +48,7 @@ const sections = computed(() => {
     runs: groups[key],
   }))
 })
-watch(ranges, () => { report.value = undefined; error.value = undefined })
+watch([ranges, scenarios, sensitivity], () => { report.value = undefined; error.value = undefined }, { deep: true })
 const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC' })
 
 function select(event: Event) {
@@ -38,12 +58,12 @@ function select(event: Event) {
 }
 
 async function run() {
-  if (!file.value || busy.value || invalidPeriods.value) return
+  if (!file.value || busy.value || invalidPeriods.value || !costScenarios.value) return
   busy.value = true
   report.value = undefined
   error.value = undefined
   try {
-    report.value = await api.runEntryBacktest({ ...await readFrozenCase(file.value), periods: periods.value })
+    report.value = await api.runEntryBacktest({ ...await readFrozenCase(file.value), periods: periods.value, cost_scenarios: sensitivity.value ? costScenarios.value : undefined })
   } catch (failure) {
     error.value = failure instanceof Error && failure.message === '404' ? 'unavailable' : 'invalid'
   } finally {
@@ -75,7 +95,20 @@ function download() {
           <label>{{ t('cases.periods.end') }} <input v-model="ranges[key].end" type="date" /></label>
         </fieldset>
       </div>
-      <button type="submit" :disabled="!file || busy || invalidPeriods">{{ t('entryBacktest.run') }}</button>
+      <fieldset class="cost-setup" :disabled="busy">
+        <legend>{{ t('entryBacktest.sensitivity.title') }}</legend>
+        <label><input v-model="sensitivity" type="checkbox" /> {{ t('entryBacktest.sensitivity.enable') }}</label>
+        <template v-if="sensitivity">
+          <div v-for="(scenario, index) in scenarios" :key="scenario.id" class="cost-row">
+            <label>{{ t('entryBacktest.sensitivity.fee') }} <input v-model="scenario.fee" type="number" min="0" max="9999.99" step=".01" /></label>
+            <label>{{ t('entryBacktest.sensitivity.slippage') }} <input v-model="scenario.slippage" type="number" min="0" max="9999.99" step=".01" /></label>
+            <button type="button" :disabled="scenarios.length === 1" @click="scenarios.splice(index, 1)">{{ t('entryBacktest.sensitivity.remove') }}</button>
+          </div>
+          <button type="button" :disabled="scenarios.length >= 6" @click="addScenario">{{ t('entryBacktest.sensitivity.add') }}</button>
+          <p v-if="!costScenarios" role="alert">{{ t('entryBacktest.sensitivity.invalid') }}</p>
+        </template>
+      </fieldset>
+      <button type="submit" :disabled="!file || busy || invalidPeriods || !costScenarios">{{ t('entryBacktest.run') }}</button>
     </form>
     <p>{{ t('entryBacktest.periodPolicy') }}</p>
     <p v-if="invalidPeriods" role="alert">{{ t('cases.periods.validRanges') }}</p>
@@ -87,6 +120,7 @@ function download() {
         {{ t('researchLab.entryComparison.bars', { count: report.sample.bar_count }) }}</p>
       <p>SHA-256 <code>{{ report.input_sha256 }}</code></p>
       <button type="button" @click="download">{{ t('entryBacktest.download') }}</button>
+      <BacktestSensitivity v-if="report.cost_sensitivity?.length" :report="report" />
       <section v-for="section in sections" :key="section.label" class="backtest-period-result">
         <h3>{{ section.label }}</h3>
         <section v-for="rule in rules" :key="rule" class="backtest-result">
@@ -141,6 +175,10 @@ input { max-width: 100%; }
 .backtest-periods { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 .backtest-periods fieldset { min-width: 0; }
 .backtest-period-result { margin-top: 16px; }
+.cost-setup { min-width: 0; }
+.cost-setup label:has(input[type=checkbox]) { display: flex; }
+.cost-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 8px 0; }
+.cost-row input { width: 7rem; }
 .backtest-result { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; }
 .backtest-table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }

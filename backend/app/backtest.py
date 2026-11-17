@@ -4,7 +4,7 @@ from bisect import bisect_left
 from decimal import Decimal, localcontext
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .entry_count import PATTERN_VERSION, STRICT_REARM_VERSION, EntryRule
 from .market import Candle
@@ -67,17 +67,35 @@ class BacktestPeriods(BaseModel):
         return self
 
 
+class CostScenario(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fee_bps: Decimal = Field(ge=0, lt=10_000, decimal_places=2, allow_inf_nan=False)
+    slippage_bps: Decimal = Field(ge=0, lt=10_000, decimal_places=2, allow_inf_nan=False)
+
+
+DEFAULT_COSTS = CostScenario(fee_bps=FEE_BPS, slippage_bps=SLIPPAGE_BPS)
+
+
 class EntryBacktestInput(FrozenEntrySample):
     periods: BacktestPeriods | None = None
+    cost_scenarios: list[CostScenario] = Field(default_factory=list, max_length=6)
+
+    @model_validator(mode="after")
+    def validate_scenarios(self):
+        if self.cost_scenarios and self.periods is None:
+            raise ValueError("Cost sensitivity requires both periods")
+        if len({(row.fee_bps, row.slippage_bps) for row in self.cost_scenarios}) != len(self.cost_scenarios):
+            raise ValueError("Cost scenarios must be distinct")
+        return self
 
 
-def simulate_trade(signal: dict, entry: Candle, exit_bar: Candle) -> dict:
+def simulate_trade(signal: dict, entry: Candle, exit_bar: Candle, costs: CostScenario) -> dict:
     side = 1 if signal["code"] == "H2" else -1
     raw_entry, raw_exit = Decimal(entry.open), Decimal(exit_bar.close)
-    slippage = Decimal(SLIPPAGE_BPS) / BASIS_POINTS
+    slippage = costs.slippage_bps / BASIS_POINTS
     entry_price = raw_entry * (1 + side * slippage)
     exit_price = raw_exit * (1 - side * slippage)
-    fees = (entry_price + exit_price) * FEE_BPS / BASIS_POINTS
+    fees = (entry_price + exit_price) * costs.fee_bps / BASIS_POINTS
     gross = side * (raw_exit - raw_entry)
     execution_pnl = side * (exit_price - entry_price)
     return {
@@ -98,26 +116,34 @@ def simulate_trade(signal: dict, entry: Candle, exit_bar: Candle) -> dict:
     }
 
 
-def backtest(segments: list[list[Candle]], version: EntryRule, *, candidate_start_ms: int = 0) -> dict:
-    trades: list[dict] = []
+TradePaths = tuple[list[tuple[dict, Candle, Candle]], list[dict]]
+RULES: dict[str, EntryRule] = {"baseline": PATTERN_VERSION, "variant": STRICT_REARM_VERSION}
+
+
+def plan_backtest(segments: list[list[Candle]], version: EntryRule, *, candidate_start_ms: int = 0) -> TradePaths:
+    planned: list[tuple[dict, Candle, Candle]] = []
     skipped: list[dict] = []
-    candidates = [(segment, second_entries([segment], version)) for segment in segments]
+    for segment in segments:
+        opens = [row.open_ms for row in segment]
+        for signal in second_entries([segment], version).values():
+            if signal["open_ms"] < candidate_start_ms:
+                continue
+            index = bisect_left(opens, max(signal["available_ms"], signal["open_ms"] + 1))
+            end_index = index + HOLD_BARS - 1
+            if index == len(segment) or end_index >= len(segment):
+                reason = "no_eligible_entry" if index == len(segment) else "incomplete_exit_window"
+                skipped.append({"candidate": signal, "reason": reason})
+                continue
+            planned.append((signal, segment[index], segment[end_index]))
+    return planned, skipped
+
+
+def price_backtest(paths: TradePaths, version: EntryRule, costs: CostScenario) -> dict:
+    planned, skipped = paths
     with localcontext() as context:
         # Preserve exact decimal price and basis-point arithmetic for the input bounds.
         context.prec = 180
-        for segment, signals in candidates:
-            opens = [row.open_ms for row in segment]
-            for signal in signals.values():
-                if signal["open_ms"] < candidate_start_ms:
-                    continue
-                index = bisect_left(opens, max(signal["available_ms"], signal["open_ms"] + 1))
-                end_index = index + HOLD_BARS - 1
-                if index == len(segment) or end_index >= len(segment):
-                    reason = "no_eligible_entry" if index == len(segment) else "incomplete_exit_window"
-                    skipped.append({"candidate": signal, "reason": reason})
-                    continue
-                trades.append(simulate_trade(signal, segment[index], segment[end_index]))
-
+        trades = [simulate_trade(signal, entry, exit_bar, costs) for signal, entry, exit_bar in planned]
         totals = {
             key: format(sum((Decimal(row[key]) for row in trades), Decimal(0)), "f")
             for key in ("gross_pnl", "slippage_cost", "fees", "net_pnl")
@@ -147,15 +173,21 @@ def backtest(segments: list[list[Candle]], version: EntryRule, *, candidate_star
     }
 
 
-def backtest_period(segments: list[list[Candle]], bounds: PeriodBounds) -> dict:
+def plan_period(segments: list[list[Candle]], bounds: PeriodBounds) -> dict[str, TradePaths]:
     eligible = split_segments(
         row for segment in segments for row in segment
         if row.end_ms <= bounds.end_exclusive_ms and row.observed_ms <= bounds.end_exclusive_ms
     )
+    return {key: plan_backtest(eligible, version, candidate_start_ms=bounds.start_ms) for key, version in RULES.items()}
+
+
+def price_periods(plans: dict[str, dict[str, TradePaths]], dates: BacktestPeriods, costs: CostScenario) -> dict:
     return {
-        **bounds.model_dump(),
-        "baseline": backtest(eligible, PATTERN_VERSION, candidate_start_ms=bounds.start_ms),
-        "variant": backtest(eligible, STRICT_REARM_VERSION, candidate_start_ms=bounds.start_ms),
+        period: {
+            **getattr(dates, period).model_dump(),
+            **{key: price_backtest(path, RULES[key], costs) for key, path in paths.items()},
+        }
+        for period, paths in plans.items()
     }
 
 
@@ -165,15 +197,24 @@ def compare_backtests(selection: EntryBacktestInput) -> dict:
         segments = frozen_segments(selection)
     except ValueError as exc:
         raise HTTPException(422, "invalid_request") from exc
+    dates = selection.periods
+    plans = {
+        "research": plan_period(segments, dates.research),
+        "validation": plan_period(segments, dates.validation),
+    } if dates else {}
+    scenarios = [
+        {
+            "costs": costs.model_dump(mode="json"),
+            "periods": price_periods(plans, dates, costs),
+        }
+        for costs in selection.cost_scenarios
+    ] if dates else []
     return {
         "schema_version": "research-entry-backtest-v1",
         **frozen_metadata(selection, segments),
         "execution_policy": EXECUTION_POLICY,
-        "period_policy": PERIOD_POLICY if selection.periods else None,
-        "periods": {
-            "research": backtest_period(segments, selection.periods.research),
-            "validation": backtest_period(segments, selection.periods.validation),
-        } if selection.periods else None,
-        "baseline": backtest(segments, PATTERN_VERSION),
-        "variant": backtest(segments, STRICT_REARM_VERSION),
+        "period_policy": PERIOD_POLICY if dates else None,
+        "periods": price_periods(plans, dates, DEFAULT_COSTS) if dates else None,
+        "cost_sensitivity": scenarios,
+        **{key: price_backtest(plan_backtest(segments, version), version, DEFAULT_COSTS) for key, version in RULES.items()},
     }

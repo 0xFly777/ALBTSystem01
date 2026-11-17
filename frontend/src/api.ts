@@ -227,6 +227,11 @@ interface BacktestPeriod extends BacktestPeriodBounds {
   variant: EntryBacktestRun
 }
 
+export interface BacktestCosts {
+  fee_bps: string
+  slippage_bps: string
+}
+
 export interface EntryBacktestReport {
   schema_version: 'research-entry-backtest-v1'
   input_sha256: string
@@ -234,6 +239,7 @@ export interface EntryBacktestReport {
   execution_policy: Record<string, string | number>
   period_policy: Record<string, string> | null
   periods: { research: BacktestPeriod; validation: BacktestPeriod } | null
+  cost_sensitivity: { costs: BacktestCosts; periods: { research: BacktestPeriod; validation: BacktestPeriod } }[]
   baseline: EntryBacktestRun
   variant: EntryBacktestRun
 }
@@ -305,7 +311,7 @@ export function createSystemApi(request: typeof fetch = fetch) {
   }
 
   return {
-    runEntryBacktest: (input: FrozenEntryInput & { periods?: { research: BacktestPeriodBounds; validation: BacktestPeriodBounds } }) =>
+    runEntryBacktest: (input: FrozenEntryInput & { periods?: { research: BacktestPeriodBounds; validation: BacktestPeriodBounds }; cost_scenarios?: BacktestCosts[] }) =>
       authorized<EntryBacktestReport>('/research/entry-backtest', 'POST', input),
     compareEntryRules: (input: FrozenEntryInput) =>
       authorized<EntryRuleReport>('/research/entry-rule-comparison', 'POST', input),
