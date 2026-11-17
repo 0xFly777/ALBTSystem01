@@ -1,4 +1,5 @@
 export const replayEn = {
+  exportCase: 'Export candidate JSON',
   title: 'Historical replay', live: 'Market charts', start: 'Start new replay', previous: 'Previous bar',
   next: 'Next bar', play: 'Play', pause: 'Pause', speed: 'Playback speed', seek: 'Seek replay',
   progress: '{step} of {total} bars', clock: 'Simulated observation time',
@@ -7,6 +8,7 @@ export const replayEn = {
   ready: 'Ready. Step or play to reveal the first bar.', empty: 'No closed candles available for this selection.',
 }
 export const replayZh: typeof replayEn = {
+  exportCase: '导出候选 JSON',
   title: '历史回放', live: '行情图表', start: '开始新回放', previous: '上一根',
   next: '下一根', play: '播放', pause: '暂停', speed: '播放速度', seek: '跳转回放进度',
   progress: '第 {step} / {total} 根', clock: '模拟观测时间',

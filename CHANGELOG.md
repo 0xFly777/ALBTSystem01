@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added versioned JSON export for a selected replay entry candidate and its revealed candle prefix.
+
 - Added H1/H2 and L1/L2 entries, range breakouts and failures, double turns, wedges and flags with chart evidence and selectable layers.
 - Added signal bar quality markers and candidate context score breakdowns based on market structure, reference bounds and trigger distance. Crowded chart markers keep their symbols and prioritize labels that fit.
 - Added a bilingual Usage Center covering charts, replay, price action, operating notes and local restart.

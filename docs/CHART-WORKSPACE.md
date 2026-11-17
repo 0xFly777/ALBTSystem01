@@ -41,3 +41,7 @@ Each docked chart persists its own list with its layout. A detached window inher
 ## Candidate layers
 
 Open **Candidate layers** below the chart controls to show as many candidate types as you need. The selection is saved separately for each pane and for replay. A detached chart inherits the originating pane's settings when opened. The wedge and flag evidence sections let you choose which instance to draw for each enabled layer.
+
+### Export an entry candidate case
+
+Pause replay and open the entry candidate evidence. Select an H1, H2, L1 or L2 instance and click **Export candidate JSON**. The browser downloads one versioned record containing the candidate and both scores, its rule version and availability time, and the revealed candle prefix at the selected step. The export excludes the replay session identifier and future candles. Exporting the same candidate from the same frozen step produces identical JSON. Keep exported market data outside the source repository.

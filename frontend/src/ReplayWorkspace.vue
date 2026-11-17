@@ -10,6 +10,7 @@ import ChannelEvidence from './ChannelEvidence.vue'
 import { useChannelPatterns } from './useChannelPatterns'
 import { parseDisabledLayers, type CandidateLayer } from './candidateLayers'
 import { parseIndicators, type IndicatorSetting } from './indicators'
+import { entryCase } from './replayCase'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
 import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
@@ -114,6 +115,18 @@ function start() {
   void load((signal) => api.createReplay({ instrument: instrument.value, interval: interval.value }, signal))
 }
 
+function exportCase(openMs: number) {
+  const record = frame.value && entryCase(frame.value, openMs)
+  if (!record || busy.value || playing.value) return
+  const blob = new Blob([JSON.stringify(record, null, 2) + '\n'], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `replay-${record.pattern}-${record.candidate_open_ms}.json`
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 function seek(step: number, manual = true) {
   const current = frame.value
   if (!current || step < 0 || step > current.total) return
@@ -164,7 +177,8 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
       <span v-if="frame.gaps.length">{{ t('chartPane.gap', { count: frame.gaps.reduce((count, gap) => count + gap.missing, 0) }) }}</span>
     </div>
     <p v-if="failure" role="alert">{{ t('replay.' + failure) }}</p>
-    <EntryEvidence v-if="!disabled.includes('entries')" :candidates="frame?.candidates" />
+    <EntryEvidence v-if="!disabled.includes('entries')" :candidates="frame?.candidates"
+      :export-case="busy || playing ? undefined : exportCase" />
     <RangeEvidence v-if="!disabled.includes('breakouts')" :events="frame?.range_breaks" :range="frame?.chart_range" />
     <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
     <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
