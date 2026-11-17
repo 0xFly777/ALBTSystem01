@@ -4,10 +4,13 @@ from bisect import bisect_left
 from decimal import Decimal, localcontext
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from .entry_count import PATTERN_VERSION, STRICT_REARM_VERSION, EntryRule
 from .market import Candle
-from .rule_comparison import FrozenEntrySample, frozen_metadata, frozen_segments, second_entries
+from .rule_comparison import (
+    FrozenEntrySample, Timestamp, frozen_metadata, frozen_segments, second_entries, split_segments,
+)
 from .security import require_session
 
 router = APIRouter(prefix="/api/v1/research", dependencies=[Depends(require_session)])
@@ -28,6 +31,44 @@ EXECUTION_POLICY = {
     "position_handling": "independent_candidate_trades",
     "incomplete_window": "skip_without_recording_fills",
 }
+
+
+DAY_MS = 86_400_000
+PERIOD_POLICY = {
+    "timezone": "UTC",
+    "candidate_time": "open_ms",
+    "warmup": "earlier_frozen_bars_allowed",
+    "cutoff": "candle_end_and_observation_at_or_before_period_end",
+    "net_expectancy": "mean_net_pnl_per_completed_trade",
+}
+
+
+class PeriodBounds(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    start_ms: Timestamp
+    end_exclusive_ms: Timestamp
+
+    @model_validator(mode="after")
+    def validate_bounds(self):
+        if self.start_ms >= self.end_exclusive_ms or self.start_ms % DAY_MS or self.end_exclusive_ms % DAY_MS:
+            raise ValueError("Periods must contain whole UTC days")
+        return self
+
+
+class BacktestPeriods(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    research: PeriodBounds
+    validation: PeriodBounds
+
+    @model_validator(mode="after")
+    def validate_order(self):
+        if self.research.end_exclusive_ms > self.validation.start_ms:
+            raise ValueError("Research must precede validation")
+        return self
+
+
+class EntryBacktestInput(FrozenEntrySample):
+    periods: BacktestPeriods | None = None
 
 
 def simulate_trade(signal: dict, entry: Candle, exit_bar: Candle) -> dict:
@@ -57,7 +98,7 @@ def simulate_trade(signal: dict, entry: Candle, exit_bar: Candle) -> dict:
     }
 
 
-def backtest(segments: list[list[Candle]], version: EntryRule) -> dict:
+def backtest(segments: list[list[Candle]], version: EntryRule, *, candidate_start_ms: int = 0) -> dict:
     trades: list[dict] = []
     skipped: list[dict] = []
     candidates = [(segment, second_entries([segment], version)) for segment in segments]
@@ -67,6 +108,8 @@ def backtest(segments: list[list[Candle]], version: EntryRule) -> dict:
         for segment, signals in candidates:
             opens = [row.open_ms for row in segment]
             for signal in signals.values():
+                if signal["open_ms"] < candidate_start_ms:
+                    continue
                 index = bisect_left(opens, max(signal["available_ms"], signal["open_ms"] + 1))
                 end_index = index + HOLD_BARS - 1
                 if index == len(segment) or end_index >= len(segment):
@@ -79,20 +122,45 @@ def backtest(segments: list[list[Candle]], version: EntryRule) -> dict:
             key: format(sum((Decimal(row[key]) for row in trades), Decimal(0)), "f")
             for key in ("gross_pnl", "slippage_cost", "fees", "net_pnl")
         }
+        net_values = [Decimal(row["net_pnl"]) for row in trades]
+        positive = [value for value in net_values if value > 0]
+        negative = [value for value in net_values if value < 0]
+        expectancy = format(sum(net_values, Decimal(0)) / len(net_values), "f") if net_values else None
+        net_distribution = {
+            "positive_count": len(positive),
+            "zero_count": len(net_values) - len(positive) - len(negative),
+            "negative_count": len(negative),
+            "positive_sum": format(sum(positive, Decimal(0)), "f"),
+            "negative_sum": format(sum(negative, Decimal(0)), "f"),
+        }
     return {
         "rule_version": version,
         "candidate_count": len(trades) + len(skipped),
         "completed_count": len(trades),
         "skipped_count": len(skipped),
-        "positive_net_count": sum(Decimal(row["net_pnl"]) > 0 for row in trades),
+        "positive_net_count": len(positive),
+        "net_expectancy": expectancy,
+        "net_distribution": net_distribution,
         **totals,
         "trades": trades,
         "skipped": skipped,
     }
 
 
+def backtest_period(segments: list[list[Candle]], bounds: PeriodBounds) -> dict:
+    eligible = split_segments(
+        row for segment in segments for row in segment
+        if row.end_ms <= bounds.end_exclusive_ms and row.observed_ms <= bounds.end_exclusive_ms
+    )
+    return {
+        **bounds.model_dump(),
+        "baseline": backtest(eligible, PATTERN_VERSION, candidate_start_ms=bounds.start_ms),
+        "variant": backtest(eligible, STRICT_REARM_VERSION, candidate_start_ms=bounds.start_ms),
+    }
+
+
 @router.post("/entry-backtest")
-def compare_backtests(selection: FrozenEntrySample) -> dict:
+def compare_backtests(selection: EntryBacktestInput) -> dict:
     try:
         segments = frozen_segments(selection)
     except ValueError as exc:
@@ -101,6 +169,11 @@ def compare_backtests(selection: FrozenEntrySample) -> dict:
         "schema_version": "research-entry-backtest-v1",
         **frozen_metadata(selection, segments),
         "execution_policy": EXECUTION_POLICY,
+        "period_policy": PERIOD_POLICY if selection.periods else None,
+        "periods": {
+            "research": backtest_period(segments, selection.periods.research),
+            "validation": backtest_period(segments, selection.periods.validation),
+        } if selection.periods else None,
         "baseline": backtest(segments, PATTERN_VERSION),
         "variant": backtest(segments, STRICT_REARM_VERSION),
     }

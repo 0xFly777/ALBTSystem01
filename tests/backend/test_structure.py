@@ -476,3 +476,52 @@ def test_fixed_horizon_backtest_models_availability_and_costs(tmp_path, bearish,
             incomplete = client.post(route, json=payload(prefix), headers=auth).json()["baseline"]
             assert incomplete["trades"] == []
             assert incomplete["skipped"][0]["reason"] == reason
+
+
+
+def test_period_backtest_excludes_late_observations_before_simulating(tmp_path):
+    day = 1440 * MINUTE_MS
+
+    def segment(offset):
+        bars = entry_bars() + [candle(index) for index in range(19, 33)]
+        return [replace(row, open_ms=row.open_ms + offset, observed_ms=row.observed_ms + offset) for row in bars]
+
+    early = segment(day - 29 * MINUTE_MS)
+    later = segment(day + 60 * MINUTE_MS)
+    periods = {"research": {"start_ms": 0, "end_exclusive_ms": day},
+               "validation": {"start_ms": day, "end_exclusive_ms": day * 2}}
+    route = "/api/v1/research/entry-backtest"
+    with TestClient(create_app(tmp_path), base_url="http://127.0.0.1:9058", client=("127.0.0.1", 12345)) as client:
+        token = client.get("/api/v1/session").json()["token"]
+        auth = {"Authorization": f"Bearer {token}"}
+
+        def run(rows, windows):
+            return client.post(route, headers=auth, json={
+                "instrument": SYMBOL, "interval": "1m", "clock_ms": max(row.observed_ms for row in rows),
+                "candles": [row.as_dict() for row in rows], "periods": windows,
+            })
+
+        exact = run(early + later, periods)
+        assert exact.status_code == 200
+        assert exact.json()["periods"]["research"]["baseline"]["trades"][0]["exit"]["notice_ms"] == day
+        early[28] = replace(early[28], observed_ms=day + 1)
+        response = run(early + later, periods)
+        assert response.status_code == 200
+        assert response.content == run(early + later, periods).content
+        data = response.json()
+        assert data["baseline"]["completed_count"] == 2
+        research = data["periods"]["research"]["baseline"]
+        assert research["completed_count"] == 0
+        assert research["skipped"][0]["reason"] == "incomplete_exit_window"
+        assert research["net_expectancy"] is None
+        validation = data["periods"]["validation"]["baseline"]
+        assert validation["completed_count"] == 1
+        assert Decimal(validation["net_expectancy"]) == Decimal("-0.021")
+        assert validation["net_distribution"]["negative_count"] == 1
+        for key, period in data["periods"].items():
+            for name in ("baseline", "variant"):
+                assert all(periods[key]["start_ms"] <= trade["candidate"]["open_ms"] and
+                           trade["exit"]["notice_ms"] <= periods[key]["end_exclusive_ms"]
+                           for trade in period[name]["trades"])
+        overlap = periods | {"validation": {"start_ms": 0, "end_exclusive_ms": day * 2}}
+        assert run(early + later, overlap).status_code == 422

@@ -206,6 +206,8 @@ interface EntryBacktestRun {
   completed_count: number
   skipped_count: number
   positive_net_count: number
+  net_expectancy: string | null
+  net_distribution: { positive_count: number; zero_count: number; negative_count: number; positive_sum: string; negative_sum: string }
   gross_pnl: string
   fees: string
   slippage_cost: string
@@ -215,11 +217,23 @@ interface EntryBacktestRun {
   skipped: { candidate: EntryCandidate; reason: 'no_eligible_entry' | 'incomplete_exit_window' }[]
 }
 
+interface BacktestPeriodBounds {
+  start_ms: number
+  end_exclusive_ms: number
+}
+
+interface BacktestPeriod extends BacktestPeriodBounds {
+  baseline: EntryBacktestRun
+  variant: EntryBacktestRun
+}
+
 export interface EntryBacktestReport {
   schema_version: 'research-entry-backtest-v1'
   input_sha256: string
   sample: EntryRuleReport['sample']
   execution_policy: Record<string, string | number>
+  period_policy: Record<string, string> | null
+  periods: { research: BacktestPeriod; validation: BacktestPeriod } | null
   baseline: EntryBacktestRun
   variant: EntryBacktestRun
 }
@@ -291,7 +305,7 @@ export function createSystemApi(request: typeof fetch = fetch) {
   }
 
   return {
-    runEntryBacktest: (input: FrozenEntryInput) =>
+    runEntryBacktest: (input: FrozenEntryInput & { periods?: { research: BacktestPeriodBounds; validation: BacktestPeriodBounds } }) =>
       authorized<EntryBacktestReport>('/research/entry-backtest', 'POST', input),
     compareEntryRules: (input: FrozenEntryInput) =>
       authorized<EntryRuleReport>('/research/entry-rule-comparison', 'POST', input),

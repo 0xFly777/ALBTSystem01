@@ -76,6 +76,7 @@ export const usageGuides = {
         route: '#/backtests',
         steps: [
           '从历史回放导出候选 JSON，在「回测中心」选择同一文件并运行。页面会在同一冻结样本上比较基线与严格版。',
+          '日期全部留空会运行完整样本。填写研究期和验证期各两个 UTC 日期可分期回测，研究期须在前且两期不重叠。按期核对完成与跳过数量、每笔净期望与盈亏分布。',
           '核对入场、退出成交与通知时间、跳过原因以及扣除手续费和滑点后的净损益。报告记录固定 10 根持有窗、单笔 1 单位和逐笔轨迹。每个候选独立计算，可重叠。',
         ],
       },
@@ -170,6 +171,7 @@ export const usageGuides = {
         route: '#/backtests',
         steps: [
           'Export a replay candidate JSON and select it in Backtest Center. The baseline and strict variant run on the same frozen candles.',
+          'Leave all dates empty for a full-sample run, or enter non-overlapping UTC dates with research first. Review completed and skipped counts, mean net P&L and the win/flat/loss distribution for each period.',
           'Check fill and notice times, skip reasons and net P&L after fees and slippage. The report records the fixed ten-candle holding horizon, one-unit sizing and each trade. Candidate trades are independent and may overlap.',
         ],
       },

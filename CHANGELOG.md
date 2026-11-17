@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added bounded research and validation backtests with net expectancy and win/flat/loss summaries.
+
 - Added a fixed-horizon offline H2/L2 backtest with deterministic fills, notices, trading costs and trade-level JSON export.
 
 - Added a frozen-candle comparison for the H2/L2 baseline and strict rearm variant with versioned evidence diffs.

@@ -42,7 +42,10 @@ export function casePeriods(research: DateRange, validation: DateRange) {
   const late = dateBounds(validation)
   if (!early || !late || early.start_ms === null || early.end_exclusive_ms === null ||
       late.start_ms === null || late.end_exclusive_ms === null || early.end_exclusive_ms > late.start_ms) return
-  return { research: early, validation: late }
+  return {
+    research: { start_ms: early.start_ms, end_exclusive_ms: early.end_exclusive_ms },
+    validation: { start_ms: late.start_ms, end_exclusive_ms: late.end_exclusive_ms },
+  }
 }
 
 type PeriodSample = Pick<ArchiveRow, 'id' | 'instrument' | 'interval' | 'pattern' | 'rule' | 'open' | 'result' | 'evidence' | 'excursion' | 'replayCoverage'>

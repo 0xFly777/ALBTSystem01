@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Iterable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -41,8 +42,17 @@ class FrozenEntrySample(BaseModel):
     candles: list[FrozenBar] = Field(min_length=1, max_length=500)
 
 
-def frozen_segments(selection: FrozenEntrySample) -> list[list[Candle]]:
+def split_segments(rows: Iterable[Candle]) -> list[list[Candle]]:
     segments: list[list[Candle]] = []
+    for row in rows:
+        if not segments or row.open_ms != segments[-1][-1].end_ms:
+            segments.append([])
+        segments[-1].append(row)
+    return segments
+
+
+def frozen_segments(selection: FrozenEntrySample) -> list[list[Candle]]:
+    rows: list[Candle] = []
     previous: Candle | None = None
     latest_observed = 0
     for raw in selection.candles:
@@ -55,14 +65,12 @@ def frozen_segments(selection: FrozenEntrySample) -> list[list[Candle]]:
                      raw.volume, raw.observed_ms, True, selection.interval)
         if row.end_ms != raw.end_ms or (previous is not None and row.open_ms < previous.end_ms):
             raise ValueError("Invalid frozen candle sequence")
-        if previous is None or row.open_ms != previous.end_ms:
-            segments.append([])
-        segments[-1].append(row)
+        rows.append(row)
         previous = row
         latest_observed = max(latest_observed, row.observed_ms)
     if latest_observed != selection.clock_ms:
         raise ValueError("Invalid frozen observation clock")
-    return segments
+    return split_segments(rows)
 
 
 def second_entries(segments: list[list[Candle]], version: EntryRule) -> dict[tuple[int, str], dict]:
