@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InstrumentPicker from './InstrumentPicker.vue'
 import { createSystemApi, marketIntervals, type MarketInstrument, type MarketInterval, type ReplayFrame } from './api'
+import ChartContext from './ChartContext.vue'
+import ChartDetails from './ChartDetails.vue'
+import { chartState } from './chartContext'
 import CandleChart from './CandleChart.vue'
 import IndicatorMenu from './IndicatorMenu.vue'
 import CandidateLayerMenu from './CandidateLayerMenu.vue'
@@ -18,10 +21,12 @@ import RangeEvidence from './RangeEvidence.vue'
 import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
 
 const props = defineProps<{ instruments: MarketInstrument[]; anchor?: ReplayAnchor }>()
-const { t, d } = useI18n()
+const { t } = useI18n()
 const api = createSystemApi()
 const instrument = ref(props.anchor?.instrument ?? '')
 const interval = ref<MarketInterval>(props.anchor?.interval ?? '1m')
+const detailsId = useId()
+const detailsOpen = ref(false)
 const frame = shallowRef<ReplayFrame>()
 const playing = ref(false)
 const busy = ref(false)
@@ -35,6 +40,20 @@ const channels = computed(() => [disabled.value.includes('wedges') ? undefined :
 const turns = computed(() => frame.value?.double_turns ?? [])
 const doubleTurn = computed(() => turns.value.find((row) => row.second.open_ms === selectedTurn.value) ?? turns.value.at(-1))
 const failure = ref<'expired' | 'anchorMissing' | 'error'>()
+const selected = computed(() => props.instruments.find((item) => item.symbol === instrument.value))
+const latest = computed(() => frame.value?.candles.at(-1))
+const missing = computed(() => frame.value?.gaps.reduce((total, gap) => total + gap.missing, 0) ?? 0)
+const displayState = computed(() => chartState({
+  loading: busy.value, failed: Boolean(failure.value && failure.value !== 'anchorMissing'),
+  coverage: failure.value === 'anchorMissing' ? false : frame.value ? frame.value.total > 0 : undefined,
+}))
+const hasEvidence = computed(() => Boolean(
+  (!disabled.value.includes('entries') && frame.value?.candidates?.length)
+  || (!disabled.value.includes('breakouts') && (frame.value?.range_breaks?.length || frame.value?.chart_range))
+  || (!disabled.value.includes('doubleTurns') && turns.value.length)
+  || (!disabled.value.includes('wedges') && wedge.value)
+  || (!disabled.value.includes('flags') && flag.value),
+))
 let request: AbortController | undefined
 const layerKey = 'albt.replayCandidateLayers.v1'
 const disabledLayers = ref<CandidateLayer[]>([])
@@ -144,7 +163,9 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
 
 <template>
   <section class="replay-panel" :aria-label="t('replay.title')">
-    <h2>{{ t('replay.title') }} · {{ t('marketFeed.title') }}</h2>
+    <ChartContext :instrument="instrument" :product="selected" :interval="interval" mode="replay"
+      :data-ms="latest?.open_ms" :state="displayState" :missing="missing" :details-id="detailsId" :details-open="detailsOpen"
+      @toggle-details="detailsOpen = !detailsOpen" />
     <div class="replay-controls">
       <InstrumentPicker v-model="instrument" :instruments="instruments" />
       <select v-model="interval" :aria-label="t('chartPane.interval')">
@@ -171,21 +192,9 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
         <input type="range" min="0" :max="frame.total" :value="frame.step"
           :aria-label="t('replay.seek')" @change="seek(Number(($event.target as HTMLInputElement).value))" />
       </label>
-      <span v-if="frame.candles.length">
-        {{ t('replay.anchorTime') }} {{ d(new Date(frame.candles[frame.candles.length - 1].open_ms), { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }) }} UTC
-      </span>
-      <span v-if="frame.clock_ms !== null">
-        {{ t('replay.clock') }} {{ d(new Date(frame.clock_ms), { dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC' }) }} UTC
-      </span>
-      <span v-if="frame.gaps.length">{{ t('chartPane.gap', { count: frame.gaps.reduce((count, gap) => count + gap.missing, 0) }) }}</span>
+
     </div>
     <p v-if="failure" role="alert">{{ t('replay.' + failure) }}</p>
-    <EntryEvidence v-if="!disabled.includes('entries')" :candidates="frame?.candidates"
-      :export-case="exportVisibleCase" />
-    <RangeEvidence v-if="!disabled.includes('breakouts')" :events="frame?.range_breaks" :range="frame?.chart_range" :export-case="exportVisibleCase" />
-    <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" :export-case="exportVisibleCase" />
-    <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" :export-case="exportVisibleCase" />
-    <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" :export-case="exportVisibleCase" />
     <IndicatorMenu :model-value="indicators" @update:model-value="updateIndicators" />
     <CandidateLayerMenu :model-value="disabledLayers" @update:model-value="updateLayers" />
     <div class="replay-chart">
@@ -193,6 +202,18 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
       <p v-else role="status">
         {{ t(busy ? 'chartPane.loading' : frame?.total ? 'replay.ready' : frame ? 'replay.empty' : 'replay.initial') }}
       </p>
+      <ChartDetails v-show="detailsOpen" :id="detailsId" :instrument="instrument" :candles="frame?.candles"
+        :observation-ms="frame?.clock_ms" :missing="missing" :has-evidence="hasEvidence" @close="detailsOpen = false">
+        <template #data>
+          <p v-if="frame?.swings?.length">{{ t('structure.overlayCount', { count: frame.swings.length }) }}</p>
+        </template>
+        <EntryEvidence v-if="!disabled.includes('entries')" :candidates="frame?.candidates"
+          :export-case="exportVisibleCase" />
+        <RangeEvidence v-if="!disabled.includes('breakouts')" :events="frame?.range_breaks" :range="frame?.chart_range" :export-case="exportVisibleCase" />
+        <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" :export-case="exportVisibleCase" />
+        <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" :export-case="exportVisibleCase" />
+        <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" :export-case="exportVisibleCase" />
+      </ChartDetails>
     </div>
   </section>
 </template>
@@ -205,5 +226,5 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
 .replay-progress label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .replay-progress input { width: min(52vw, 240px); accent-color: var(--accent); }
 .replay-chart { display: grid; position: relative; min-height: max(300px, calc(100dvh - 365px)); place-items: center; border-top: 1px solid var(--border); }
-.replay-chart p { text-align: center; padding: 16px; color: var(--muted); }
+.replay-chart > p { text-align: center; padding: 16px; color: var(--muted); }
 </style>

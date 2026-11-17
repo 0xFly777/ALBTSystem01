@@ -1,6 +1,7 @@
 import { structureEn, structureZh } from './structureMessages'
 import { entryBacktestEn, entryBacktestZh } from './backtestMessages'
 import { researchLabEn, researchLabZh } from './researchLabMessages'
+import { chartContextEn, chartContextZh } from './chartContextMessages'
 import { casesEn, casesZh } from './caseMessages'
 import { replayEn, replayZh } from './replayMessages'
 import { createI18n } from 'vue-i18n'
@@ -79,6 +80,7 @@ const en = {
   structure: structureEn,
   replay: replayEn,
   cases: casesEn,
+  chartContext: chartContextEn,
   researchLab: researchLabEn,
   entryBacktest: entryBacktestEn,
   chartLayout: chartLayoutEn,
@@ -203,6 +205,7 @@ const zh: Messages = {
   structure: structureZh,
   replay: replayZh,
   cases: casesZh,
+  chartContext: chartContextZh,
   researchLab: researchLabZh,
   entryBacktest: entryBacktestZh,
   chartLayout: chartLayoutZh,

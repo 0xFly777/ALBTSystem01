@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, useId, watch } from 'vue'
 import { ExternalLink, Minus, Plus, RotateCcw, MapPin } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { createSystemApi, marketIntervals, type MarketCandles, type MarketInstrument, type MarketInterval, type WatchState } from './api'
+import ChartContext from './ChartContext.vue'
+import ChartDetails from './ChartDetails.vue'
+import { chartState, marketIsStale } from './chartContext'
 import CandleChart from './CandleChart.vue'
 import IndicatorMenu from './IndicatorMenu.vue'
 import CandidateLayerMenu from './CandidateLayerMenu.vue'
@@ -16,8 +19,10 @@ import type { ChartSelection, ReplayAnchor } from './chartRoute'
 
 const props = defineProps<{ selection: ChartSelection; instruments: MarketInstrument[]; detached?: boolean; collect?: boolean; suspended?: boolean }>()
 const emit = defineEmits<{ change: [ChartSelection]; detach: []; replay: [ReplayAnchor] }>()
-const { t, d, n } = useI18n()
+const { t, d } = useI18n()
 const api = createSystemApi()
+const detailsId = useId()
+const detailsOpen = ref(false)
 const replayPicker = ref(false)
 const replayOpen = ref<number>()
 const chart = ref<InstanceType<typeof CandleChart>>()
@@ -48,14 +53,20 @@ function openReplay() {
 }
 const lastCandle = computed(() => data.value?.candles.at(-1))
 const missing = computed(() => data.value?.gaps.reduce((sum, gap) => sum + gap.missing, 0) ?? 0)
-const evidenceCount = computed(() =>
-  (disabled.value.includes('entries') ? 0 : data.value?.candidates?.length ?? 0)
-  + (disabled.value.includes('breakouts') ? 0 : data.value?.range_breaks?.length ?? 0)
-  + (disabled.value.includes('doubleTurns') ? 0 : turns.value.length)
-  + (disabled.value.includes('wedges') ? 0 : wedges.value.length)
-  + (disabled.value.includes('flags') ? 0 : flags.value.length),
-)
-const syncTime = computed(() => selected.value?.last_success_ms ?? lastCandle.value?.observed_ms)
+const displayState = computed(() => chartState({
+  loading: busy.value,
+  failed: error.value || selected.value?.state === 'degraded',
+  coverage: data.value ? data.value.candles.length > 0 : undefined,
+  stale: marketIsStale(lastCandle.value, props.selection.interval, selected.value?.state, Date.now()),
+}))
+const hasEvidence = computed(() => Boolean(
+  (!disabled.value.includes('entries') && data.value?.candidates?.length)
+  || (!disabled.value.includes('breakouts') && (data.value?.range_breaks?.length || data.value?.chart_range))
+  || (!disabled.value.includes('doubleTurns') && turns.value.length)
+  || (!disabled.value.includes('wedges') && wedge.value)
+  || (!disabled.value.includes('flags') && flag.value),
+))
+
 
 watch([() => props.selection.instrument, () => props.selection.interval], ([instrument, interval], _, onCleanup) => {
   const controller = new AbortController()
@@ -136,6 +147,9 @@ function changeInterval(event: Event) {
 
 <template>
   <article class="chart-pane" :aria-label="t('chartPane.title')">
+    <ChartContext :instrument="selection.instrument" :product="selected" :interval="selection.interval" mode="market"
+      :data-ms="lastCandle?.open_ms" :state="displayState" :missing="missing" :details-id="detailsId" :details-open="detailsOpen"
+      @toggle-details="detailsOpen = !detailsOpen" />
     <div class="chart-toolbar">
       <InstrumentPicker :model-value="selection.instrument" :instruments="instruments"
         @update:model-value="emit('change', { ...selection, instrument: $event })" />
@@ -175,27 +189,19 @@ function changeInterval(event: Event) {
       <p v-else class="chart-empty" role="status">
         {{ t(busy ? 'chartPane.loading' : error ? 'chartPane.error' : 'chartPane.empty') }}
       </p>
+      <ChartDetails v-show="detailsOpen" :id="detailsId" :instrument="selection.instrument" :candles="data?.candles"
+        :observation-ms="lastCandle?.observed_ms" :missing="missing" :has-evidence="hasEvidence" @close="detailsOpen = false">
+        <template #data>
+          <p v-if="watchState && watchState !== 'selected'">{{ t('directory.watch.' + watchState) }}</p>
+          <p v-if="data?.swings?.length">{{ t('structure.overlayCount', { count: data.swings.length }) }}</p>
+        </template>
+        <EntryEvidence v-if="!disabled.includes('entries')" :candidates="data?.candidates" />
+        <RangeEvidence v-if="!disabled.includes('breakouts')" :events="data?.range_breaks" :range="data?.chart_range" />
+        <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
+        <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
+        <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" />
+      </ChartDetails>
     </div>
-    <details v-if="evidenceCount || (!disabled.includes('breakouts') && data?.chart_range)" class="chart-evidence">
-      <summary>{{ t('workspace.chartEvidence') }} <span v-if="evidenceCount">· {{ evidenceCount }}</span></summary>
-      <EntryEvidence v-if="!disabled.includes('entries')" :candidates="data?.candidates" />
-      <RangeEvidence v-if="!disabled.includes('breakouts')" :events="data?.range_breaks" :range="data?.chart_range" />
-      <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
-      <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
-      <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" />
-    </details>
-    <footer class="chart-footer">
-      <span v-if="watchState && watchState !== 'selected'" role="status">{{ t('directory.watch.' + watchState) }}</span>
-      <span v-if="error && lastCandle" role="status">{{ t('chartPane.cachedError') }}</span>
-      <span v-if="selected && !error">{{ t('marketFeed.instrumentState.' + selected.state) }}</span>
-      <span v-if="syncTime" :title="t('marketFeed.lastSync')">
-        {{ d(new Date(syncTime), { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }) }} UTC
-      </span>
-      <span v-if="showSwings && data?.swings?.length">{{ t('structure.overlayCount', { count: data.swings.length }) }}</span>
-      <span v-if="missing" role="status">{{ t('chartPane.gap', { count: n(missing) }) }}</span>
-      <span v-if="lastCandle && !lastCandle.closed">{{ t('chartPane.forming') }}</span>
-
-    </footer>
   </article>
 </template>
 
@@ -212,18 +218,14 @@ function changeInterval(event: Event) {
   background: var(--surface);
   overflow: hidden;
 }
-.chart-toolbar, .chart-footer, .chart-actions, .chart-tools {
+.chart-toolbar, .chart-actions, .chart-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 5px;
 }
-.chart-toolbar, .chart-footer { padding: 7px 9px; }
+.chart-toolbar { padding: 7px 9px; }
 .chart-toolbar { border-bottom: 1px solid var(--border); }
-.chart-evidence { max-height: 165px; overflow: auto; border-top: 1px solid var(--border); }
-.chart-evidence summary { padding: 4px 9px; font-size: .82rem; }
-.chart-evidence span { color: var(--muted); }
-.chart-footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 0.78rem; gap: 4px 12px; }
 
 .chart-toolbar select { width: auto; min-width: 0; max-width: 100%; min-height: 29px; font-size: 12px; }
 .chart-actions { margin-inline-start: auto; }

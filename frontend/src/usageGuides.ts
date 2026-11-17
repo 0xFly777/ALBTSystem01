@@ -9,6 +9,7 @@ export const usageGuides = {
         route: '#/market',
         steps: [
           '打开「行情终端 → 行情图表」，选择合约与周期。单图、双图和四图中的每张图都可以独立配置。',
+          '行情与回放顶部显示品种、交易所、现货或永续、周期、模式及最后显示的 K 线时间。查看加载、失败、陈旧与无覆盖状态，缺失根数会单独标记。点击「证据与数据」展开右侧面板，收放侧栏或切换图层时保持当前缩放。',
           '在图表的「指标」中添加成交量、SMA、EMA、布林带、RSI 或 MACD。可分别调整参数、隐藏或移除指标。',
           '带轮廓的当前 K 线仍在形成。查看图表下方的数据状态，区分实时采集、历史缓存和数据缺口。',
         ],
@@ -19,7 +20,7 @@ export const usageGuides = {
         route: '#/market',
         steps: [
           '打开所选图表的「候选图层」，可同时启用入场、区间突破、双顶双底、楔形和旗形。',
-          '分数标在对应的已收盘 K 线旁。密集区域优先显示有空间的评分文字，其余候选仍保留符号。放大图表或打开「候选证据」查看。',
+          '分数标在对应的已收盘 K 线旁，候选证据在「证据与数据」侧栏。密集区域优先显示有空间的评分文字，其余候选仍保留符号。放大图表或打开「候选证据」查看。',
           '证据卡列出同向实体、同向收盘位置和反向拒绝影线三项分数，满分 100。H1/H2/L1/L2 评的是触发前一根 K 线。评分描述 K 线形态，候选仍按各自的规则确认。',
           '同一证据卡的「候选上下文评分」独立计算市场结构匹配、收盘在结构中的位置和到触发价的距离。回放中可核对候选首次出现时的分数。',
         ],
@@ -107,6 +108,7 @@ export const usageGuides = {
         route: '#/market',
         steps: [
           'Open Market Terminal → Market Charts and choose an instrument and interval. Each pane in the single, double or quad layout has its own settings.',
+          'The chart and replay header show instrument, venue, market type, interval, view and candle time. Loading, failed, stale and no coverage have separate states, with gaps shown independently. Open Evidence and data at the right without changing the chart zoom.',
           'Use Indicators to add volume, SMA, EMA, Bollinger Bands, RSI or MACD. Adjust, hide or remove each indicator independently.',
           'The outlined current candle is still forming. Check the status beneath the chart for collection, cached history and gaps.',
         ],
@@ -117,7 +119,7 @@ export const usageGuides = {
         route: '#/market',
         steps: [
           'Open Candidate layers to enable entries, range breakouts, double tops and bottoms, wedges or flags on this chart.',
-          'Each score marks a closed candle. Crowded areas keep symbols and prioritize score labels that fit. Zoom in or open the evidence panel for details.',
+          'Each score marks a closed candle. Candidate evidence is in the Evidence and data sidebar. Crowded areas keep symbols and prioritize score labels that fit. Zoom in or open the evidence panel for details.',
           'Evidence lists directional body, close position and rejection wick points out of 100. H1/H2/L1/L2 score the preceding signal candle. Each candidate follows its own confirmation rules.',
           'The separate Candidate context score shows structure fit, the close within the reference bounds, and distance to the trigger. Replay shows the score from the step when the candidate first appeared.',
         ],

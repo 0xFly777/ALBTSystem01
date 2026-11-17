@@ -24,6 +24,10 @@ The chart uses TradingView Lightweight Charts™. See the [attribution notice](.
 
 Windows installation belongs to the release milestone. A later launcher can prepare dependencies, start the localhost service, and add a Start menu shortcut. A browser-installed application can provide the window and taskbar entry. Native installer packaging requires a separate distribution decision.
 
+## Chart context and sidebar
+
+Live and replay charts use the same context header, with the instrument, venue, market type, interval, view and latest visible candle time. It distinguishes loading, feed/request failures, no coverage and stale market data, with a separate missing-bar count. Open **Evidence and data** to inspect the full instrument ID, data range, observation time and evidence from enabled candidate layers. The overlay keeps the chart mounted at its existing size and zoom.
+
 ## Chart overlays
 
 Market Terminal puts confirmed swing highs and lows on the selected candle series. Each pane and detached chart has a swing marker toggle. The live chart requests candles and swing evidence in the same response, using the same instrument and interval. Historical replay computes swings from the revealed prefix, so evidence requiring later candles stays hidden until it is available.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unified market and replay chart context and added an overlay sidebar for evidence and data.
+
 - Added replay from a selected closed chart candle and preserved the live chart viewport on return.
 
 - Added period and cost-sensitivity backtest reports to the local run registry with trade review and original JSON export.
