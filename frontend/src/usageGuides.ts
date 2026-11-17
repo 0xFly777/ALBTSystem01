@@ -26,7 +26,7 @@ export const usageGuides = {
         route: '#/market',
         steps: [
           '打开「行情终端 → 历史回放」，选定品种与周期后点击「开始新回放」。',
-          '暂停回放并展开入场候选，选中 H1、H2、L1 或 L2 后点击「导出候选 JSON」。文件包含当前步已揭示的 K 线和所选候选的两项评分。',
+          '暂停回放，在对应图层的证据卡选中候选后点击「导出候选 JSON」。可导出入场、区间突破与失败突破、双顶双底、楔形和旗形。文件包含当前步已揭示的 K 线、两项评分和已经可见的结果。',
           '用单步、播放或进度滑块控制回放。图表、指标与候选证据只使用当前进度已经揭示的 K 线。',
         ],
       },
@@ -78,7 +78,7 @@ export const usageGuides = {
         route: '#/market',
         steps: [
           'Open Market Terminal → Historical Replay, choose an instrument and interval, and start a new replay.',
-          'Pause replay and open the entry evidence. Choose an H1, H2, L1 or L2 candidate and select Export candidate JSON. The file contains the revealed candles and both scores for the selected candidate.',
+          'Pause replay and select a candidate in its evidence card, then choose Export candidate JSON. Entry, breakout, failed breakout, double turn, wedge and flag cases include revealed candles, both scores and any outcome visible at that step.',
           'Step, play or use the progress slider. Charts, indicators and candidate evidence use the candles revealed at the current step.',
         ],
       },

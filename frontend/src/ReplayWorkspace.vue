@@ -10,7 +10,7 @@ import ChannelEvidence from './ChannelEvidence.vue'
 import { useChannelPatterns } from './useChannelPatterns'
 import { parseDisabledLayers, type CandidateLayer } from './candidateLayers'
 import { parseIndicators, type IndicatorSetting } from './indicators'
-import { entryCase } from './replayCase'
+import { replayCase, type ReplayCandidate } from './replayCase'
 import EntryEvidence from './EntryEvidence.vue'
 import RangeEvidence from './RangeEvidence.vue'
 import DoubleTurnEvidence from './DoubleTurnEvidence.vue'
@@ -23,6 +23,7 @@ const interval = ref<MarketInterval>('1m')
 const frame = shallowRef<ReplayFrame>()
 const playing = ref(false)
 const busy = ref(false)
+const exportVisibleCase = computed(() => busy.value || playing.value ? undefined : exportCase)
 const speed = ref(1)
 const showSwings = ref(true)
 const selectedTurn = ref<number>()
@@ -115,8 +116,8 @@ function start() {
   void load((signal) => api.createReplay({ instrument: instrument.value, interval: interval.value }, signal))
 }
 
-function exportCase(openMs: number) {
-  const record = frame.value && entryCase(frame.value, openMs)
+function exportCase(evidence: ReplayCandidate) {
+  const record = frame.value && replayCase(frame.value, evidence)
   if (!record || busy.value || playing.value) return
   const blob = new Blob([JSON.stringify(record, null, 2) + '\n'], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -178,11 +179,11 @@ watch([playing, speed, busy, frame], (_, __, onCleanup) => {
     </div>
     <p v-if="failure" role="alert">{{ t('replay.' + failure) }}</p>
     <EntryEvidence v-if="!disabled.includes('entries')" :candidates="frame?.candidates"
-      :export-case="busy || playing ? undefined : exportCase" />
-    <RangeEvidence v-if="!disabled.includes('breakouts')" :events="frame?.range_breaks" :range="frame?.chart_range" />
-    <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" />
-    <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" />
-    <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" />
+      :export-case="exportVisibleCase" />
+    <RangeEvidence v-if="!disabled.includes('breakouts')" :events="frame?.range_breaks" :range="frame?.chart_range" :export-case="exportVisibleCase" />
+    <DoubleTurnEvidence v-if="!disabled.includes('doubleTurns')" v-model="selectedTurn" :patterns="turns" :pattern="doubleTurn" :export-case="exportVisibleCase" />
+    <ChannelEvidence v-if="wedge && !disabled.includes('wedges')" v-model="selectedWedge" :patterns="wedges" :pattern="wedge" :export-case="exportVisibleCase" />
+    <ChannelEvidence v-if="flag && !disabled.includes('flags')" v-model="selectedFlag" :patterns="flags" :pattern="flag" :export-case="exportVisibleCase" />
     <IndicatorMenu :model-value="indicators" @update:model-value="updateIndicators" />
     <CandidateLayerMenu :model-value="disabledLayers" @update:model-value="updateLayers" />
     <div class="replay-chart">

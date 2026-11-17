@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extended replay case export to breakout, double turn and channel evidence with outcomes limited to the selected step.
+
 - Added versioned JSON export for a selected replay entry candidate and its revealed candle prefix.
 
 - Added H1/H2 and L1/L2 entries, range breakouts and failures, double turns, wedges and flags with chart evidence and selectable layers.

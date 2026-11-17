@@ -2,10 +2,11 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CandidateScores from './CandidateScores.vue'
+import type { ExportReplayCase } from './replayCase'
 import EvidencePicker from './EvidencePicker.vue'
 import type { ChartRange, RangeBreak } from './api'
 
-const props = defineProps<{ events?: readonly RangeBreak[]; range?: ChartRange | null }>()
+const props = defineProps<{ events?: readonly RangeBreak[]; range?: ChartRange | null; exportCase?: ExportReplayCase }>()
 const { t, d } = useI18n()
 const selected = ref<number>()
 const rows = computed(() => [...(props.events ?? [])].reverse())
@@ -21,6 +22,7 @@ const utc = (ms: number) => d(new Date(ms), { dateStyle: 'short', timeStyle: 'me
       <EvidencePicker :selected="evidence.open_ms" :label="t('structure.breakEvidence')"
         :options="rows.map((row) => ({ key: row.open_ms, label: t('structure.breakKind.' + row.kind) + ' · ' + t('structure.breakDirection.' + row.direction) + ' · ' + utc(row.open_ms) }))"
         @select="selected = $event" />
+      <button v-if="exportCase" type="button" @click="exportCase(evidence)">{{ t('replay.exportCase') }}</button>
       <dl>
         <CandidateScores :quality="evidence.signal_bar_quality" :context-score="evidence.context_score" />
         <dt>{{ t('structure.bounds', { low: evidence.low, high: evidence.high }) }}</dt>

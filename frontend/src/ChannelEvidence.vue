@@ -2,10 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CandidateScores from './CandidateScores.vue'
+import type { ExportReplayCase } from './replayCase'
 import EvidencePicker from './EvidencePicker.vue'
 import type { ChannelPattern } from './api'
 
-const props = defineProps<{ patterns: readonly ChannelPattern[]; pattern: ChannelPattern }>()
+const props = defineProps<{ patterns: readonly ChannelPattern[]; pattern: ChannelPattern; exportCase?: ExportReplayCase }>()
 const selection = defineModel<number>()
 const { t, d } = useI18n()
 const rows = computed(() => [...props.patterns].reverse())
@@ -18,6 +19,7 @@ const shortPrice = (value: string) => Number(value).toPrecision(9)
     <summary>{{ t('structure.channelKind.' + pattern.kind) }} · {{ t('structure.turnState.' + pattern.state) }} · {{ t('structure.channelEvidence') }}</summary>
     <EvidencePicker :selected="pattern.candidate_open_ms" :label="t('structure.channelEvidence')"
       :options="rows.map((row) => ({ key: row.candidate_open_ms, label: t('structure.channelKind.' + row.kind) + ' · ' + utc(row.candidate_open_ms) }))" @select="selection = $event" />
+    <button v-if="exportCase" type="button" @click="exportCase(pattern)">{{ t('replay.exportCase') }}</button>
     <dl>
       <CandidateScores :quality="pattern.signal_bar_quality" :context-score="pattern.context_score" />
       <dt>{{ t('structure.turnCondition') }}</dt>
