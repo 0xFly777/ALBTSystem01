@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CaseStatistics from './CaseStatistics.vue'
+import { summarizeCases } from './caseStatistics'
 import CaseDetail from './CaseDetail.vue'
 import { archiveDocument, mergeArchive, readAnnotation, readArchive, type ArchiveRow, type CaseAnnotation } from './archiveBackup'
 import { downloadJson } from './downloadJson'
@@ -64,6 +66,17 @@ const visible = computed(() => cases.value
   .filter((row) => chosenTags.value.every((tag) => row.annotation?.tags.includes(tag)))
   .sort((a, b) => b.open - a.open))
 
+const statistics = computed(() => summarizeCases(visible.value))
+
+function downloadStatistics() {
+  downloadJson({
+    schema_version: 'research-case-statistics-v1',
+    sample_unit: 'archived_replay_snapshot',
+    filters: { ...filters, tags: [...chosenTags.value].sort() },
+    ...statistics.value,
+  }, 'albt-case-statistics.json')
+}
+
 async function importCases(event: Event) {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
@@ -124,6 +137,8 @@ function label(key: typeof filterKeys[number], value: string) {
     </details>
     <p v-if="storageError" role="alert">{{ t('cases.storageError') }}</p>
     <p v-if="report" role="status">{{ t('cases.importReport', report) }}</p>
+    <CaseStatistics v-if="cases.length" :summary="statistics"
+      :pattern-label="(pattern) => label('pattern', pattern)" @download="downloadStatistics" />
     <p v-if="!visible.length">{{ t(cases.length ? 'cases.noMatches' : 'cases.empty') }}</p>
     <div v-else class="archive-table">
       <table>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added filtered replay-case summaries by pattern and outcome, with two score distributions and a versioned aggregate JSON export.
+
 - Added all-tags filtering and versioned case archive backup and restore, preserving conflicting local annotations.
 
 - Added case details with both scores, structure evidence and replay outcomes, plus browser-local research notes and tags.
